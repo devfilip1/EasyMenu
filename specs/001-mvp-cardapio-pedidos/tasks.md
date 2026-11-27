@@ -967,7 +967,7 @@ Regras do contrato (detalhes na `description` da operação):
 - [ ] T160 [IMPL-FRONT] Corrigir `staff.page.ts` e `kitchen.page.ts` para não sobrescrever às cegas o estado mais novo com uma resposta de lista atrasada (ex.: contador de versão que descarta a resposta se houve mutação depois que o request partiu) (depende de: T159).
 - [ ] T161 [TEST-FRONT] A11y: em `kitchen.page.spec.ts`, o nome acessível do campo "Código de retirada" e do botão "Confirmar retirada" inclui a identificação do pedido (ex.: "Código de retirada do pedido de Maria, 21:05"), para diferenciar os cartões num leitor de tela, sem expor o código. Nenhum outro spec existente pode ficar vermelho.
 - [ ] T162 [IMPL-FRONT] Nome acessível por pedido no cartão Pronto (depende de: T161).
-- [ ] T163 [TEST-BACK] Regressão do `MissingBodyAwareContentTypeFilter` fora da retirada: `POST /api/categories` sem corpo → 400 `validation_failed`, com `text/plain` → 415; e as chaves de `errors` do 400 sem corpo não vazam o nome do parâmetro (`""`/`request`), usando uma chave neutra (`body`).
+- [X] T163 [TEST-BACK] Regressão do `MissingBodyAwareContentTypeFilter` fora da retirada: `POST /api/categories` sem corpo → 400 `validation_failed`, com `text/plain` → 415; e as chaves de `errors` do 400 sem corpo não vazam o nome do parâmetro (`""`/`request`), usando uma chave neutra (`body`).
 - [ ] T164 [IMPL-BACK] Normalizar a chave de `errors` do 400 sem corpo (depende de: T163).
 - Backlog (Pós-MVP): 415 sem a extensão `code` e fora do contrato (mapear para `unsupported_media_type` ou documentar).
 
