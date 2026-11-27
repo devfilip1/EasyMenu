@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import {
+  accessibleNameOf,
   alertText,
   button,
   byLabel,
@@ -473,6 +474,69 @@ describe('KitchenPage', () => {
       await resync([ORDER_A]);
 
       expect(codes('Bar')).toEqual(['AAA2']);
+    });
+  });
+
+  describe('accessible names of the pickup form, per order (T161)', () => {
+    const CODE_LABEL = /c[óo]digo de retirada/i;
+    /** Ready order without customer name: identified by its time. */
+    const READY_NO_NAME: KitchenOrder = {
+      id: 'order-f',
+      pickupCode: 'FFF7',
+      customerName: null,
+      status: 'ready',
+      createdAt: '2026-11-26T11:57:00Z',
+      parts: [{ station: 'bar', status: 'ready', items: [{ name: 'Água', quantity: 1 }] }],
+    };
+
+    function pickupControls(code: string): { input: HTMLInputElement; confirm: HTMLButtonElement } {
+      const found = [...cards('Bar'), ...cards('Cozinha')].find(
+        (c) => textOf(c).includes(code) && queryByLabel(c, CODE_LABEL) !== null,
+      );
+      if (!found) throw new Error(`No card of ${code} with a "Código de retirada" field`);
+      return { input: byLabel(found, CODE_LABEL), confirm: button(found, /confirmar retirada/i) };
+    }
+
+    it('the field and the button name the order by customer and time, without the code', async () => {
+      await resync([ORDER_C, READY_NO_NAME]);
+      const { input, confirm } = pickupControls('CCC4');
+
+      const fieldName = accessibleNameOf(input);
+      expect(fieldName).toMatch(/^C[óo]digo de retirada/i);
+      expect(fieldName).toContain('Bruno');
+      expect(fieldName).toContain(time(ORDER_C.createdAt));
+      expect(fieldName).not.toContain('CCC4');
+
+      const buttonName = accessibleNameOf(confirm);
+      expect(buttonName).toMatch(/^Confirmar retirada/i);
+      expect(buttonName).toContain('Bruno');
+      expect(buttonName).toContain(time(ORDER_C.createdAt));
+      expect(buttonName).not.toContain('CCC4');
+    });
+
+    it('an order without customer name is identified by its time', async () => {
+      await resync([ORDER_C, READY_NO_NAME]);
+      const { input, confirm } = pickupControls('FFF7');
+
+      expect(accessibleNameOf(input)).toContain(time(READY_NO_NAME.createdAt));
+      expect(accessibleNameOf(confirm)).toContain(time(READY_NO_NAME.createdAt));
+      expect(accessibleNameOf(input)).not.toContain('FFF7');
+      expect(accessibleNameOf(confirm)).not.toContain('FFF7');
+    });
+
+    it('two ready orders get different names', async () => {
+      await resync([ORDER_C, READY_NO_NAME]);
+      const c = pickupControls('CCC4');
+      const f = pickupControls('FFF7');
+
+      expect(accessibleNameOf(c.input)).not.toBe(accessibleNameOf(f.input));
+      expect(accessibleNameOf(c.confirm)).not.toBe(accessibleNameOf(f.confirm));
+    });
+
+    it('the customer name is used as text', async () => {
+      await resync([{ ...ORDER_C, customerName: '<b>Bruno</b>' }]);
+
+      expect(accessibleNameOf(pickupControls('CCC4').input)).toContain('<b>Bruno</b>');
     });
   });
 });

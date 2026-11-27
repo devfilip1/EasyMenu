@@ -227,3 +227,24 @@ export function inPoliteLiveRegion(el: Element): boolean {
 export function firstInvalidControl(root: ParentNode): HTMLElement | null {
   return root.querySelector<HTMLElement>('input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"]');
 }
+
+/**
+ * Accessible name of a control or button, following the main steps of the accname algorithm:
+ * aria-labelledby → aria-label → <label for> / wrapping <label> → text content (buttons).
+ */
+export function accessibleNameOf(el: Element): string {
+  const doc = el.ownerDocument;
+  const labelledBy = (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
+  if (labelledBy.length > 0) {
+    return normalize(labelledBy.map((id) => doc.getElementById(id)?.textContent ?? '').join(' '));
+  }
+  const aria = el.getAttribute('aria-label');
+  if (aria && aria.trim()) return normalize(aria);
+  if (el.id) {
+    const forLabel = doc.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+    if (forLabel) return textOf(forLabel);
+  }
+  const wrapping = el.closest('label');
+  if (wrapping) return textOf(wrapping);
+  return textOf(el);
+}
