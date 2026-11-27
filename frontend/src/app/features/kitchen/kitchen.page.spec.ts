@@ -426,4 +426,53 @@ describe('KitchenPage', () => {
 
     expect(textOf(el)).toContain('Reconectando…');
   });
+
+  describe('late resync responses (T159)', () => {
+    it('a resync answered after OrderPickedUp does not bring the order back', async () => {
+      await resync();
+
+      realtime.resync$.next();
+      await settle(fixture);
+      const late = expectRequest(httpMock, 'GET', LIST_URL); // read before the pickup
+
+      realtime.orderPickedUp$.next({ id: ORDER_B.id, pickupCode: ORDER_B.pickupCode });
+      await settle(fixture);
+      expect(codes('Bar')).toEqual(['CCC4', 'AAA2']);
+
+      late.flush([ORDER_B, ORDER_A, ORDER_C]);
+      await settle(fixture);
+
+      expect(codes('Bar')).toEqual(['CCC4', 'AAA2']);
+    });
+
+    it('a resync answered after OrderUpdated does not undo the update', async () => {
+      await resync();
+
+      realtime.resync$.next();
+      await settle(fixture);
+      const late = expectRequest(httpMock, 'GET', LIST_URL); // A still "paid" in this snapshot
+
+      realtime.orderUpdated$.next({
+        ...ORDER_A,
+        status: 'ready',
+        parts: ORDER_A.parts.map((p) => ({ ...p, status: 'ready' as const })),
+      });
+      await settle(fixture);
+
+      late.flush([ORDER_B, ORDER_A, ORDER_C]);
+      await settle(fixture);
+
+      expect(queryButton(card('Bar', 'AAA2'), /^pronto$/i)).toBeNull();
+      const all = [card('Bar', 'AAA2'), card('Cozinha', 'AAA2')];
+      expect(all.some((c) => queryButton(c, /confirmar retirada/i) !== null)).toBe(true);
+    });
+
+    it('a resync without events in between is applied as usual', async () => {
+      await resync();
+
+      await resync([ORDER_A]);
+
+      expect(codes('Bar')).toEqual(['AAA2']);
+    });
+  });
 });

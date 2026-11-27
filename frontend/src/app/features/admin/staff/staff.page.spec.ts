@@ -228,3 +228,90 @@ describe('StaffPage', () => {
     });
   });
 });
+
+/**
+ * T159 (review 7 bug): the initial listStaff may answer AFTER the owner already created or
+ * deactivated someone. That late, older list must not undo the newer state (this made us5 flaky:
+ * the deactivated row went back to "Ativo").
+ */
+describe('StaffPage: late initial list (T159)', () => {
+  let fixture: ComponentFixture<StaffPage>;
+  let el: HTMLElement;
+  let httpMock: HttpTestingController;
+
+  const ANA: StaffMember = {
+    id: 'staff-ana',
+    name: 'Ana Cozinha',
+    email: 'ana@bar.test',
+    isActive: true,
+    createdAt: '2026-11-26T12:00:00Z',
+  };
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: provideApiTesting() });
+    httpMock = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(StaffPage);
+    el = fixture.nativeElement;
+    await settle(fixture);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+    vi.restoreAllMocks();
+  });
+
+  async function createAna(): Promise<void> {
+    const form = el.querySelector('form')!;
+    typeInto(byLabel(form, /^nome/i), ANA.name);
+    typeInto(byLabel(form, /e-?mail/i), ANA.email);
+    typeInto(byLabel(form, /senha/i), 'Senha-forte-1');
+    await settle(fixture);
+    button(form, /cadastrar/i).click();
+    await settle(fixture);
+    expectRequest(httpMock, 'POST', CREATE_URL).flush(ANA, { status: 201, statusText: 'Created' });
+    await settle(fixture);
+  }
+
+  it('a member created before the initial list arrives stays in the list', async () => {
+    const initial = expectRequest(httpMock, 'GET', LIST_URL); // still pending
+
+    await createAna();
+    expect(textOf(rowWith(el, ROW, 'Ana Cozinha'))).toContain('Ativo');
+
+    // The list was read on the server before the create: it does not know Ana.
+    initial.flush([JOAO, MARIA]);
+    await settle(fixture);
+
+    expect(textOf(rowWith(el, ROW, 'Ana Cozinha'))).toContain('Ativo');
+  });
+
+  it('a member deactivated before the initial list arrives stays "Desativado"', async () => {
+    const initial = expectRequest(httpMock, 'GET', LIST_URL); // still pending
+    await createAna();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    button(rowWith(el, ROW, 'Ana Cozinha'), /desativar/i).click();
+    await settle(fixture);
+    expectRequest(httpMock, 'PUT', apiUrl(deactivateStaffMember.PATH, { id: ANA.id })).flush({
+      ...ANA,
+      isActive: false,
+    });
+    await settle(fixture);
+    expect(textOf(rowWith(el, ROW, 'Ana Cozinha'))).toContain('Desativado');
+
+    // Older snapshot: Ana still active.
+    initial.flush([JOAO, MARIA, ANA]);
+    await settle(fixture);
+
+    const row = rowWith(el, ROW, 'Ana Cozinha');
+    expect(textOf(row)).toContain('Desativado');
+    expect(queryButton(row, /desativar/i)).toBeNull();
+  });
+
+  it('without mutations, the initial list is shown as usual', async () => {
+    expectRequest(httpMock, 'GET', LIST_URL).flush([JOAO, MARIA]);
+    await settle(fixture);
+
+    expect(rows(el, ROW)).toHaveLength(2);
+  });
+});
