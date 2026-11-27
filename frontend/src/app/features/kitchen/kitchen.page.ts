@@ -232,6 +232,8 @@ export class KitchenPage implements OnInit {
   ];
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  /** Changes per GET in flight, keyed by order id (see `load`). */
+  private readonly pendingLoads = new Set<Map<string, KitchenOrder | null>>();
 
   protected readonly orders = signal<KitchenOrder[]>([]);
   protected readonly busy = signal<string | null>(null);
@@ -340,12 +342,31 @@ export class KitchenPage implements OnInit {
     void this.router.navigateByUrl('/login');
   }
 
+  /**
+   * Reloads the board. Changes seen while the GET is in flight (realtime events and our own
+   * actions) are newer than its snapshot, so they are re-applied on top of it (T160).
+   */
   private async load(): Promise<void> {
+    const changes = new Map<string, KitchenOrder | null>();
+    this.pendingLoads.add(changes);
     try {
-      this.orders.set(await this.api.invoke(listKitchenOrders));
+      const snapshot = await this.api.invoke(listKitchenOrders);
+      const merged = snapshot
+        .map((o) => (changes.has(o.id) ? changes.get(o.id)! : o))
+        .filter((o): o is KitchenOrder => o !== null);
+      const known = new Set(snapshot.map((o) => o.id));
+      for (const [id, order] of changes) if (order && !known.has(id)) merged.push(order);
+      this.orders.set(merged);
     } catch (err) {
       this.error.set(problemMessage(errorCode(err)));
+    } finally {
+      this.pendingLoads.delete(changes);
     }
+  }
+
+  /** Records a change (null = removed) for every GET still in flight. */
+  private recordChange(id: string, order: KitchenOrder | null): void {
+    for (const changes of this.pendingLoads) changes.set(id, order);
   }
 
   /** Runs an action on one order; a 409 means the board is stale, so it reloads. */
@@ -371,6 +392,7 @@ export class KitchenPage implements OnInit {
   }
 
   private upsert(order: KitchenOrder): void {
+    this.recordChange(order.id, order);
     this.orders.update((list) =>
       list.some((o) => o.id === order.id)
         ? list.map((o) => (o.id === order.id ? order : o))
@@ -379,6 +401,7 @@ export class KitchenPage implements OnInit {
   }
 
   private removeOrder(id: string): void {
+    this.recordChange(id, null);
     this.orders.update((list) => list.filter((o) => o.id !== id));
     this.pickupCodes.update(({ [id]: _code, ...rest }) => rest);
     this.pickupErrors.update(({ [id]: _error, ...rest }) => rest);

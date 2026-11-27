@@ -149,14 +149,36 @@ export class StaffPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly serverErrors = signal<Partial<Record<Field, string>>>({});
 
+  /**
+   * Members created or deactivated while the initial list is in flight. That list was read
+   * before those changes, so they are re-applied on top of it instead of being undone (T160).
+   */
+  private changedWhileLoading: Map<string, StaffMember> | null = null;
+
   async ngOnInit(): Promise<void> {
+    const changes = new Map<string, StaffMember>();
+    this.changedWhileLoading = changes;
     try {
-      this.staff.set(await this.api.invoke(listStaff));
+      const list = await this.api.invoke(listStaff);
+      const merged = list.map((m) => changes.get(m.id) ?? m);
+      const known = new Set(list.map((m) => m.id));
+      this.staff.set([...merged, ...[...changes.values()].filter((m) => !known.has(m.id))]);
     } catch (err) {
       this.listError.set(problemMessage(errorCode(err)));
     } finally {
+      this.changedWhileLoading = null;
       this.loaded.set(true);
     }
+  }
+
+  /** Applies a member returned by a create/deactivate, remembering it while the list loads. */
+  private applyMember(member: StaffMember): void {
+    this.changedWhileLoading?.set(member.id, member);
+    this.staff.update((list) =>
+      list.some((m) => m.id === member.id)
+        ? list.map((m) => (m.id === member.id ? member : m))
+        : [...list, member],
+    );
   }
 
   protected errorId(field: Field): string {
@@ -190,7 +212,7 @@ export class StaffPage implements OnInit {
       const member = await this.api.invoke(createStaffMember, {
         body: { name: name.trim(), email: email.trim(), password },
       });
-      this.staff.update((list) => [...list, member]);
+      this.applyMember(member);
       this.form.reset();
       this.submitted.set(false);
     } catch (err) {
@@ -208,7 +230,7 @@ export class StaffPage implements OnInit {
     this.listError.set(null);
     try {
       const updated = await this.api.invoke(deactivateStaffMember, { id: member.id });
-      this.staff.update((list) => list.map((m) => (m.id === member.id ? updated : m)));
+      this.applyMember(updated);
     } catch (err) {
       this.listError.set(problemMessage(errorCode(err)));
     } finally {
