@@ -7,11 +7,15 @@ namespace EasyMenu.Api.ErrorHandling;
 /// <summary>
 /// Replaces MVC's <c>UnsupportedContentTypeFilter</c>. A request with <b>no body at all</b> (no Content-Type, no
 /// content) to an endpoint that requires one is a missing body: 400 <c>validation_failed</c> through the invalid
-/// model state response, like <c>{}</c>, instead of 415. A body of an unsupported media type still gets 415.
+/// model state response, under the <c>errors</c> key <c>body</c>, instead of 415. A body of an unsupported media type
+/// still gets 415.
 /// </summary>
 public sealed class MissingBodyAwareContentTypeFilter : IActionFilter, IOrderedFilter
 {
     public const string MissingBodyMessage = "A non-empty request body is required.";
+
+    /// <summary><c>errors</c> key of a missing body.</summary>
+    public const string BodyKey = "body";
 
     /// <summary>Same order as MVC's filter: before the invalid model state filter.</summary>
     public int Order => -3000;
@@ -35,11 +39,18 @@ public sealed class MissingBodyAwareContentTypeFilter : IActionFilter, IOrderedF
             return;
         }
 
-        foreach (var key in unsupported)
+        // MVC reports a missing body under the body parameter's model name ("" for [FromBody] without prefix) and
+        // also as the implicitly required parameter (e.g. "request"): report it once under the neutral key "body"
+        // instead of leaking parameter names.
+        var bodyParameterKeys = context.ActionDescriptor.Parameters
+            .Where(p => p.BindingInfo?.BindingSource == BindingSource.Body)
+            .Select(p => p.BindingInfo?.BinderModelName ?? p.Name);
+        foreach (var key in unsupported.Concat(bodyParameterKeys).Distinct())
         {
             context.ModelState.Remove(key);
-            context.ModelState.AddModelError(key, MissingBodyMessage);
         }
+
+        context.ModelState.AddModelError(BodyKey, MissingBodyMessage);
     }
 
     public void OnActionExecuted(ActionExecutedContext context)
