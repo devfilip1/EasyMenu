@@ -115,7 +115,12 @@ const PART_LABELS: Record<KitchenOrderPart['status'], string> = {
                       (submit)="$event.preventDefault(); pickUp(ticket.order)"
                     >
                       <div class="field">
-                        <label [for]="pickupInputId(ticket.order)">Código de retirada</label>
+                        <!-- The sr-only suffix tells orders apart for screen readers, never by code. -->
+                        <label [for]="pickupInputId(ticket.order)"
+                          >Código de retirada<span class="sr-only">
+                            {{ orderReference(ticket.order) }}</span
+                          ></label
+                        >
                         <input
                           type="text"
                           maxlength="20"
@@ -139,7 +144,9 @@ const PART_LABELS: Record<KitchenOrderPart['status'], string> = {
                         type="submit"
                         [disabled]="busy() === ticket.order.id"
                       >
-                        Confirmar retirada
+                        Confirmar retirada<span class="sr-only">
+                          {{ orderReference(ticket.order) }}</span
+                        >
                       </button>
                     </form>
                   } @else {
@@ -293,6 +300,17 @@ export class KitchenPage implements OnInit {
   /** The single card of a ready order that carries the pickup form (Bar when present). */
   protected pickupStation(order: KitchenOrder): Station {
     return order.parts.some((p) => p.station === 'bar') ? 'bar' : 'kitchen';
+  }
+
+  /**
+   * Identifies the order in accessible names, e.g. "do pedido de Bruno, 08:50" or
+   * "do pedido das 08:57". Never the pickup code: that is what the customer must show.
+   */
+  protected orderReference(order: KitchenOrder): string {
+    const time = this.time(order.createdAt);
+    return order.customerName
+      ? `do pedido de ${order.customerName}, ${time}`
+      : `do pedido das ${time}`;
   }
 
   protected pickupInputId(order: KitchenOrder): string {
