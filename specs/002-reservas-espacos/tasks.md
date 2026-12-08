@@ -370,7 +370,7 @@ do aparelho.
     - **isolamento**: B cancelando uma reserva de A dá 404.
 
   Operações cobertas: `GET /api/reservations` e `PUT /api/reservations/{reservationId}/cancel`.
-- [ ] T042 [US4] [IMPL-BACK] `backend/src/EasyMenu.Application/Reservations/ReservationAdminService.cs` e `backend/src/EasyMenu.Api/Controllers/ReservationsController.cs` (`OwnerOnly`; retry de concorrência no cancelamento, como o `KitchenService`) (depende de: T028, T041). T041 verde; remover o `x-pending` das 2 operações.
+- [X] T042 [US4] [IMPL-BACK] `backend/src/EasyMenu.Application/Reservations/ReservationAdminService.cs` e `backend/src/EasyMenu.Api/Controllers/ReservationsController.cs` (`OwnerOnly`; retry de concorrência no cancelamento, como o `KitchenService`) (depende de: T028, T041). T041 verde; remover o `x-pending` das 2 operações.
 - [X] T043 [P] [US4] [TEST-FRONT] `frontend/src/app/features/admin/reservations/{agenda.page.spec.ts,cancel-reservation-dialog.component.spec.ts}` (depende de: T002, T015):
   - **Agenda**:
     - ao abrir, chama `listReservations` sem `from` (o servidor usa hoje);
