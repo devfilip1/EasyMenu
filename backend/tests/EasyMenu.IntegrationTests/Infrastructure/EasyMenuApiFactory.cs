@@ -54,7 +54,7 @@ public sealed class EasyMenuApiFactory : WebApplicationFactory<Program>, IAsyncL
             services.AddControllers().AddApplicationPart(typeof(EasyMenuApiFactory).Assembly)));
 
     /// <summary>Rate-limit policies configured by the tests (research R14): <c>RateLimiting:{Policy}:*</c>.</summary>
-    public static readonly string[] RateLimitPolicies = ["Auth", "Checkout", "OrderSubscribe"];
+    public static readonly string[] RateLimitPolicies = ["Auth", "Checkout", "OrderSubscribe", "Reservation"];
 
     /// <summary>Permit limit used by the shared host, high enough that normal tests are never limited.</summary>
     public const int HighPermitLimit = 10000;

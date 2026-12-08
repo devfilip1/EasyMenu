@@ -52,6 +52,24 @@ public sealed partial class ApiDriver
         return await db.Database.SqlQueryRaw<T>(sql, reservationId).SingleAsync();
     }
 
+    /// <summary>Id of the reservation with <paramref name="publicToken"/> (raw SQL), e.g. to check the payment reference.</summary>
+    public async Task<Guid> ReservationIdByTokenAsync(string publicToken)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Database
+            .SqlQueryRaw<Guid>("""SELECT id AS "Value" FROM reservations WHERE public_token = {0}""", publicToken)
+            .SingleAsync();
+    }
+
+    /// <summary>Counts reservations of every tenant (raw SQL).</summary>
+    public async Task<int> CountReservationsAsync()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Database.SqlQueryRaw<int>("""SELECT count(*)::int AS "Value" FROM reservations""").SingleAsync();
+    }
+
     // ------------------------------------------------------------------ public (anonymous)
 
     /// <summary><c>GET /api/public/establishments/{slug}/spaces</c> (raw response).</summary>
