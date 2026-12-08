@@ -34,6 +34,14 @@ export const routes: Routes = [
           import('./features/admin/spaces/spaces.page').then((m) => m.SpacesPage),
       },
       {
+        path: 'reservas',
+        title: 'Reservas',
+        loadComponent: () =>
+          import('./features/admin/reservations/reservations-placeholder.page').then(
+            (m) => m.ReservationsPlaceholderPage,
+          ),
+      },
+      {
         path: 'equipe',
         title: 'Equipe',
         loadComponent: () => import('./features/admin/staff/staff.page').then((m) => m.StaffPage),

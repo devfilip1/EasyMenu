@@ -197,7 +197,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
 - [X] T022 [P] [US1] [TEST-FRONT] Novas abas (depende de: T002):
   - ampliar `frontend/src/app/features/admin/admin-shell.component.spec.ts` com as abas "Espaços" (`/admin/espacos`) e "Reservas" (`/admin/reservas`), na ordem Cardápio, Espaços, Reservas, Equipe, Pedidos, Estabelecimento, Painel da cozinha, Sair;
   - ampliar `frontend/e2e/admin-tabs-360.spec.ts` para as 8 abas (a FR-039 da 001 listava 6; a regra "todas cabem sem rolagem" vale para as 8), sem rolagem horizontal da página nem do `nav` em 360, 412 e 1280 px, com cada aba inteira no viewport e ≥ 44 px.
-- [ ] T023 [US1] [IMPL-FRONT] Abas e rotas em `frontend/src/app/features/admin/admin-shell.component.ts` e `frontend/src/app/app.routes.ts`. `/admin/reservas` aponta para um componente vazio até T044 (depende de: T022). T022 verde.
+- [X] T023 [US1] [IMPL-FRONT] Abas e rotas em `frontend/src/app/features/admin/admin-shell.component.ts` e `frontend/src/app/app.routes.ts`. `/admin/reservas` aponta para um componente vazio até T044 (depende de: T022). T022 verde.
 - [X] T024 [US1] [TEST-FRONT] `frontend/e2e/us1-spaces.spec.ts` (depende de: T022). Fica verde com T017, T019, T021 e T023. Fluxo:
   - Dono cria "Camarote 1" (12 pessoas, 500,00, sexta e sábado, com foto) e "Mesa VIP" (6, 0,00, todos os dias);
   - sem nenhum dia marcado, aparece a mensagem;

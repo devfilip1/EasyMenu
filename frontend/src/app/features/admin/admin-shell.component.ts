@@ -96,6 +96,8 @@ export class AdminShellComponent {
 
   protected readonly sections = [
     { path: '/admin/cardapio', label: 'Cardápio' },
+    { path: '/admin/espacos', label: 'Espaços' },
+    { path: '/admin/reservas', label: 'Reservas' },
     { path: '/admin/equipe', label: 'Equipe' },
     { path: '/admin/pedidos', label: 'Pedidos' },
     { path: '/admin/estabelecimento', label: 'Estabelecimento' },
