@@ -48,9 +48,7 @@ export const routes: Routes = [
         path: 'reservas',
         title: 'Reservas',
         loadComponent: () =>
-          import('./features/admin/reservations/reservations-placeholder.page').then(
-            (m) => m.ReservationsPlaceholderPage,
-          ),
+          import('./features/admin/reservations/agenda.page').then((m) => m.AgendaPage),
       },
       {
         path: 'equipe',

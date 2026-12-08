@@ -384,7 +384,7 @@ do aparelho.
     - 400 `cancellation_reason_required` aparece no erro do campo;
     - 409 `reservation_already_cancelled` aparece em `role="alert"` e recarrega;
     - sucesso atualiza a linha.
-- [ ] T044 [US4] [IMPL-FRONT] `frontend/src/app/features/admin/reservations/{agenda.page.ts,cancel-reservation-dialog.component.ts}`, ligando a rota `/admin/reservas` no lugar do componente vazio de T023 (depende de: T023, T043). T043 verde.
+- [X] T044 [US4] [IMPL-FRONT] `frontend/src/app/features/admin/reservations/{agenda.page.ts,cancel-reservation-dialog.component.ts}`, ligando a rota `/admin/reservas` no lugar do componente vazio de T023 (depende de: T023, T043). T043 verde.
 - [X] T045 [US4] [TEST-FRONT] `frontend/e2e/us4-agenda.spec.ts` (depende de: T035). Fica verde com T042 e T044. Fluxo:
   - semear reservas em datas e espaços diferentes;
   - a agenda agrupa por data;
