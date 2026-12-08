@@ -60,6 +60,32 @@ describe('problemMessage', () => {
     expect(problemMessage(code)).toBe(message);
   });
 
+  // Feature 002 (space reservations), specs/002-reservas-espacos/tasks.md T001.
+  it.each([
+    ['invalid_capacity', 'A capacidade deve ser de 1 a 500 pessoas.'],
+    ['invalid_weekdays', 'Escolha ao menos um dia da semana.'],
+    ['invalid_space_price', 'Informe um valor igual ou maior que zero.'],
+    [
+      'space_has_future_reservations',
+      'Este espaço tem reservas confirmadas a partir de hoje. Desative-o ou cancele as reservas antes de remover.',
+    ],
+    ['space_unavailable', 'Este espaço não está disponível para reserva.'],
+    ['date_not_available', 'Este espaço não aceita reservas nesse dia da semana.'],
+    ['invalid_reservation_date', 'Escolha uma data entre hoje e os próximos 60 dias.'],
+    ['party_size_exceeds_capacity', 'O número de pessoas passa da capacidade do espaço.'],
+    ['invalid_phone', 'Informe um telefone com DDD (10 ou 11 dígitos).'],
+    [
+      'space_already_reserved',
+      'Este espaço já está reservado nesta data. Escolha outra data ou outro espaço.',
+    ],
+    ['reservation_not_found', 'Reserva não encontrada.'],
+    ['reservation_already_cancelled', 'Esta reserva já está cancelada.'],
+    ['cancellation_reason_required', 'Informe o motivo do cancelamento.'],
+  ] as const)('"%s" → "%s" (002 T001)', (code, message) => {
+    expect(ERROR_CODE).toContain(code);
+    expect(problemMessage(code)).toBe(message);
+  });
+
   it('uses a distinct message per code (only the two "too large" codes share one)', () => {
     // payload_too_large (any request body) and image_too_large (photo) mean the same to the user.
     const shared = new Set(['payload_too_large', 'image_too_large']);
