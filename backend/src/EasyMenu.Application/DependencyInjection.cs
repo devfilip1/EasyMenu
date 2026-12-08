@@ -4,6 +4,7 @@ using EasyMenu.Application.Establishments;
 using EasyMenu.Application.Abstractions;
 using EasyMenu.Application.Menu;
 using EasyMenu.Application.Orders;
+using EasyMenu.Application.Reservations;
 using EasyMenu.Application.Staff;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<OrderQueryService>();
         services.AddScoped<CheckoutService>();
         services.AddScoped<KitchenService>();
+        services.AddScoped<SpaceService>();
         services.AddSingleton<IPickupCodeGenerator, RandomPickupCodeGenerator>();
 
         // Bound to the Reservations section by the host (Program.cs); defaults: America/Sao_Paulo, 60 days.
