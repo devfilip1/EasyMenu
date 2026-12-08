@@ -1,46 +1,71 @@
+using EasyMenu.Domain.Common;
+
 namespace EasyMenu.Domain.Reservations;
 
 /// <summary>A confirmed (paid) reservation of a space for one date (002 data-model "Reservation").</summary>
-/// <remarks>Stub created by the test author (002 T008) so the tests compile; implementation belongs to T009.</remarks>
-public sealed class Reservation
+public sealed class Reservation : ITenantOwned
 {
-    private Reservation()
+    public const int CustomerNameMaxLength = 60;
+    public const int CancellationReasonMaxLength = 200;
+
+    private Reservation(Guid id, Guid establishmentId, Guid spaceId, string publicToken, string code, DateOnly reservationDate,
+        int partySize, string customerName, string customerPhone, string spaceNameSnapshot, long priceCents,
+        ReservationStatus status, string? paymentTransactionId, DateTimeOffset createdAt)
     {
+        Id = id;
+        EstablishmentId = establishmentId;
+        SpaceId = spaceId;
+        PublicToken = publicToken;
+        Code = code;
+        ReservationDate = reservationDate;
+        PartySize = partySize;
+        CustomerName = customerName;
+        CustomerPhone = customerPhone;
+        SpaceNameSnapshot = spaceNameSnapshot;
+        PriceCents = priceCents;
+        Status = status;
+        PaymentTransactionId = paymentTransactionId;
+        CreatedAt = createdAt;
     }
 
-    public Guid Id => throw new NotImplementedException();
+    public Guid Id { get; private set; }
 
-    public Guid EstablishmentId => throw new NotImplementedException();
+    public Guid EstablishmentId { get; private set; }
 
-    public Guid SpaceId => throw new NotImplementedException();
+    public Guid SpaceId { get; private set; }
 
-    public string PublicToken => throw new NotImplementedException();
+    public string PublicToken { get; private set; }
 
-    public string Code => throw new NotImplementedException();
+    public string Code { get; private set; }
 
-    public DateOnly ReservationDate => throw new NotImplementedException();
+    public DateOnly ReservationDate { get; private set; }
 
-    public int PartySize => throw new NotImplementedException();
+    public int PartySize { get; private set; }
 
-    public string CustomerName => throw new NotImplementedException();
+    public string CustomerName { get; private set; }
 
-    public string CustomerPhone => throw new NotImplementedException();
+    /// <summary>Digits only, 10 or 11 (<see cref="BrazilianPhone"/>).</summary>
+    public string CustomerPhone { get; private set; }
 
-    public string SpaceNameSnapshot => throw new NotImplementedException();
+    /// <summary>Name of the space at confirmation (FR-013).</summary>
+    public string SpaceNameSnapshot { get; private set; }
 
-    public long PriceCents => throw new NotImplementedException();
+    /// <summary>Price of the space at confirmation, in cents (snapshot).</summary>
+    public long PriceCents { get; private set; }
 
-    public ReservationStatus Status => throw new NotImplementedException();
+    public ReservationStatus Status { get; private set; }
 
-    public string? PaymentTransactionId => throw new NotImplementedException();
+    /// <summary>Null for a free space (nothing is charged).</summary>
+    public string? PaymentTransactionId { get; private set; }
 
-    public DateTimeOffset CreatedAt => throw new NotImplementedException();
+    public DateTimeOffset CreatedAt { get; private set; }
 
-    public DateTimeOffset? CancelledAt => throw new NotImplementedException();
+    public DateTimeOffset? CancelledAt { get; private set; }
 
-    public string? CancellationReason => throw new NotImplementedException();
+    public string? CancellationReason { get; private set; }
 
-    public long? RefundedCents => throw new NotImplementedException();
+    /// <summary><see cref="PriceCents"/> when a paid reservation is cancelled; null otherwise (FR-023a).</summary>
+    public long? RefundedCents { get; private set; }
 
     /// <summary>
     /// Validates in this order: space_unavailable → invalid_reservation_date → date_not_available →
@@ -57,8 +82,70 @@ public sealed class Reservation
         string code,
         string publicToken,
         string? paymentTransactionId,
-        DateTimeOffset now) => throw new NotImplementedException();
+        DateTimeOffset now)
+    {
+        if (!space.IsBookable)
+        {
+            throw new DomainException("space_unavailable");
+        }
+
+        if (date < today || date > maxDate)
+        {
+            throw new DomainException("invalid_reservation_date");
+        }
+
+        if (!space.AcceptsReservationsOn(date))
+        {
+            throw new DomainException("date_not_available");
+        }
+
+        if (partySize < 1 || partySize > space.Capacity)
+        {
+            throw new DomainException("party_size_exceeds_capacity");
+        }
+
+        var validName = ValidCustomerName(customerName);
+        var normalizedPhone = BrazilianPhone.Normalize(phone);
+
+        return new Reservation(Guid.CreateVersion7(), space.EstablishmentId, space.Id, publicToken, code, date, partySize,
+            validName, normalizedPhone, space.Name, space.PriceCents, ReservationStatus.Confirmed, paymentTransactionId, now);
+    }
+
+    /// <summary>A new code/token after a uniqueness collision, before the reservation is saved.</summary>
+    public void ReassignIdentifiers(string code, string publicToken)
+    {
+        Code = code;
+        PublicToken = publicToken;
+    }
 
     /// <summary>confirmed → cancelled; blank reason gives cancellation_reason_required, twice gives reservation_already_cancelled.</summary>
-    public void Cancel(string? reason, DateTimeOffset now) => throw new NotImplementedException();
+    public void Cancel(string? reason, DateTimeOffset now)
+    {
+        if (Status == ReservationStatus.Cancelled)
+        {
+            throw new DomainException("reservation_already_cancelled");
+        }
+
+        var trimmed = reason?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            throw new DomainException("cancellation_reason_required");
+        }
+
+        if (trimmed.Length > CancellationReasonMaxLength)
+        {
+            throw new DomainException("validation_failed");
+        }
+
+        Status = ReservationStatus.Cancelled;
+        CancelledAt = now;
+        CancellationReason = trimmed;
+        RefundedCents = PriceCents > 0 ? PriceCents : null;
+    }
+
+    private static string ValidCustomerName(string customerName)
+    {
+        var trimmed = (customerName ?? string.Empty).Trim();
+        return trimmed.Length is >= 1 and <= CustomerNameMaxLength ? trimmed : throw new DomainException("validation_failed");
+    }
 }
