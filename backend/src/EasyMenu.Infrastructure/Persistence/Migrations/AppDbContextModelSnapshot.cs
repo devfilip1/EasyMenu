@@ -307,6 +307,192 @@ namespace EasyMenu.Infrastructure.Persistence.Migrations
                     b.ToTable("order_parts", (string)null);
                 });
 
+            modelBuilder.Entity("EasyMenu.Domain.Reservations.Reservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("cancellation_reason");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character(6)")
+                        .HasColumnName("code")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("customer_name");
+
+                    b.Property<string>("CustomerPhone")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("customer_phone");
+
+                    b.Property<Guid>("EstablishmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("establishment_id");
+
+                    b.Property<int>("PartySize")
+                        .HasColumnType("integer")
+                        .HasColumnName("party_size");
+
+                    b.Property<string>("PaymentTransactionId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("payment_transaction_id");
+
+                    b.Property<long>("PriceCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_cents");
+
+                    b.Property<string>("PublicToken")
+                        .IsRequired()
+                        .HasMaxLength(43)
+                        .HasColumnType("character(43)")
+                        .HasColumnName("public_token")
+                        .IsFixedLength();
+
+                    b.Property<long?>("RefundedCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("refunded_cents");
+
+                    b.Property<DateOnly>("ReservationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("reservation_date");
+
+                    b.Property<Guid>("SpaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("space_id");
+
+                    b.Property<string>("SpaceNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("space_name_snapshot");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reservations");
+
+                    b.HasIndex("PublicToken")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reservations_public_token");
+
+                    b.HasIndex("EstablishmentId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reservations_establishment_code");
+
+                    b.HasIndex("EstablishmentId", "SpaceId")
+                        .HasDatabaseName("ix_reservations_establishment_id_space_id");
+
+                    b.HasIndex("SpaceId", "ReservationDate")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reservations_space_date_confirmed")
+                        .HasFilter("status = 'confirmed'");
+
+                    b.HasIndex("EstablishmentId", "ReservationDate", "CreatedAt")
+                        .HasDatabaseName("ix_reservations_establishment_id_reservation_date_created_at");
+
+                    b.ToTable("reservations", (string)null);
+                });
+
+            modelBuilder.Entity("EasyMenu.Domain.Reservations.Space", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer")
+                        .HasColumnName("capacity");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("EstablishmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("establishment_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("PhotoPath")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("photo_path");
+
+                    b.Property<long>("PriceCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_cents");
+
+                    b.Property<short>("WeekdaysMask")
+                        .HasColumnType("smallint")
+                        .HasColumnName("weekdays_mask");
+
+                    b.HasKey("Id")
+                        .HasName("pk_spaces");
+
+                    b.HasAlternateKey("EstablishmentId", "Id")
+                        .HasName("ak_spaces_establishment_id_id");
+
+                    b.HasIndex("EstablishmentId", "DeletedAt")
+                        .HasDatabaseName("ix_spaces_establishment_id_deleted_at");
+
+                    b.ToTable("spaces", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_spaces_capacity", "capacity BETWEEN 1 AND 500");
+
+                            t.HasCheckConstraint("ck_spaces_price_cents", "price_cents >= 0");
+
+                            t.HasCheckConstraint("ck_spaces_weekdays_mask", "weekdays_mask BETWEEN 1 AND 127");
+                        });
+                });
+
             modelBuilder.Entity("EasyMenu.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -428,6 +614,34 @@ namespace EasyMenu.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_order_parts_orders_order_id");
+                });
+
+            modelBuilder.Entity("EasyMenu.Domain.Reservations.Reservation", b =>
+                {
+                    b.HasOne("EasyMenu.Domain.Establishments.Establishment", null)
+                        .WithMany()
+                        .HasForeignKey("EstablishmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservations_establishments_establishment_id");
+
+                    b.HasOne("EasyMenu.Domain.Reservations.Space", null)
+                        .WithMany()
+                        .HasForeignKey("EstablishmentId", "SpaceId")
+                        .HasPrincipalKey("EstablishmentId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservations_spaces_establishment_id_space_id");
+                });
+
+            modelBuilder.Entity("EasyMenu.Domain.Reservations.Space", b =>
+                {
+                    b.HasOne("EasyMenu.Domain.Establishments.Establishment", null)
+                        .WithMany()
+                        .HasForeignKey("EstablishmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_spaces_establishments_establishment_id");
                 });
 
             modelBuilder.Entity("EasyMenu.Domain.Users.User", b =>

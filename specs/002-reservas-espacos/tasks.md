@@ -118,7 +118,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - `weekdays_mask = 0` ou `128` viola o CHECK (23514);
   - um espaço com `deleted_at` preenchido não aparece via `AppDbContext` com tenant;
   - via `AppDbContext`, `UniqueConstraintViolationException` do índice parcial é traduzida em `ConflictException("space_already_reserved")` pelo mapeamento de `UniqueConstraints`.
-- [ ] T011 [IMPL-BACK] Persistência (depende de: T009, T010). T010 verde e a suíte da 001 inteira verde.
+- [X] T011 [IMPL-BACK] Persistência (depende de: T009, T010). T010 verde e a suíte da 001 inteira verde.
   - `backend/src/EasyMenu.Infrastructure/Persistence/Configurations/{SpaceConfiguration.cs,ReservationConfiguration.cs}`, com alternate key, FK composta, os índices nomeados, os CHECKs, `xmin` em `Reservation` e o query filter `tenant && DeletedAt == null` em `Space`;
   - migration `AddSpacesAndReservations`;
   - `UniqueConstraints` com `ux_reservations_space_date_confirmed` → `space_already_reserved`;

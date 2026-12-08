@@ -1,6 +1,7 @@
 using EasyMenu.Domain.Establishments;
 using EasyMenu.Domain.Menu;
 using EasyMenu.Domain.Orders;
+using EasyMenu.Domain.Reservations;
 using EasyMenu.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -19,6 +20,10 @@ public interface IAppDbContext
     DbSet<MenuItem> MenuItems { get; }
 
     DbSet<Order> Orders { get; }
+
+    DbSet<Space> Spaces { get; }
+
+    DbSet<Reservation> Reservations { get; }
 
     /// <summary>Used to discard stale entities before retrying after a concurrency conflict.</summary>
     ChangeTracker ChangeTracker { get; }
