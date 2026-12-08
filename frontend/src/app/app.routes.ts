@@ -28,6 +28,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/menu/menu.page').then((m) => m.MenuPage),
       },
       {
+        path: 'espacos',
+        title: 'Espaços',
+        loadComponent: () =>
+          import('./features/admin/spaces/spaces.page').then((m) => m.SpacesPage),
+      },
+      {
         path: 'equipe',
         title: 'Equipe',
         loadComponent: () => import('./features/admin/staff/staff.page').then((m) => m.StaffPage),
