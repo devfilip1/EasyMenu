@@ -126,7 +126,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
 
 ### Frontend
 
-- [ ] T012 [P] [TEST-FRONT] Ampliar `frontend/src/app/core/storage/order-history.store.spec.ts` (research R11):
+- [X] T012 [P] [TEST-FRONT] Ampliar `frontend/src/app/core/storage/order-history.store.spec.ts` (research R11):
   - `remember({ kind: 'reservation', publicToken, slug, reservationCode, spaceName, date, createdAt })` guarda a reserva;
   - entradas antigas no `localStorage`, sem `kind`, são lidas como `order`;
   - `lastForSlug` continua devolvendo **só** pedidos;
@@ -135,7 +135,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - entrada `reservation` com campo faltando ou do tipo errado é descartada na leitura;
   - a chave continua `easymenu.orders`.
 - [ ] T013 [IMPL-FRONT] `frontend/src/app/core/storage/order-history.store.ts` (depende de: T012). T012 e as specs existentes que usam o store verdes.
-- [ ] T014 [P] [TEST-FRONT] `frontend/src/app/shared/reservations/reservation-format.spec.ts`:
+- [X] T014 [P] [TEST-FRONT] `frontend/src/app/shared/reservations/reservation-format.spec.ts`:
   - `formatReservationDate('2026-12-11')` dá `"sex., 11/12/2026"` e `formatReservationDateShort` dá `"sex., 11/12"`, sem deslocar o dia por fuso (a string é tratada como data local);
   - `weekdayLabel('friday')` dá `"Sexta"`, e `weekdaysSummary(['friday','saturday'])` dá `"Sex e Sáb"` (todos os 7 dão `"Todos os dias"`);
   - `maskedPhone('4321')` dá `"•••• 4321"`;
