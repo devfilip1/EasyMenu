@@ -11,6 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/generated/api';
 import { getPublicMenu } from '../../api/generated/fn/public-menu/get-public-menu';
+import { getPublicSpaces } from '../../api/generated/fn/public-reservations/get-public-spaces';
 import { PublicMenu } from '../../api/generated/models/public-menu';
 import { PublicMenuItem } from '../../api/generated/models/public-menu-item';
 import { errorCode, problemMessage } from '../../core/errors/problem';
@@ -36,11 +37,16 @@ import { MenuItemCardComponent } from './menu-item-card.component';
         <header>
           <h1>{{ current.establishment.name }}</h1>
           <p class="muted">Escolha os itens, pague pelo app e retire no balcão.</p>
-          @if (lastOrder(); as last) {
-            <a class="btn btn-sm" [routerLink]="['/pedido', last.publicToken]">
-              Acompanhar meu pedido
-            </a>
-          }
+          <div class="row">
+            @if (hasSpaces()) {
+              <a class="btn btn-sm" [routerLink]="['/m', slug(), 'reservar']">Reservar espaço</a>
+            }
+            @if (lastOrder(); as last) {
+              <a class="btn btn-sm" [routerLink]="['/pedido', last.publicToken]">
+                Acompanhar meu pedido
+              </a>
+            }
+          </div>
         </header>
 
         @for (category of current.categories; track category.id) {
@@ -154,6 +160,8 @@ export class PublicMenuPage {
   protected readonly menu = signal<PublicMenu | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly cartOpen = signal(false);
+  /** True when the establishment has at least one space open for reservation. */
+  protected readonly hasSpaces = signal(false);
   /** The guest's latest order at this establishment (this device only). */
   protected readonly lastOrder = computed(() => this.history.lastForSlug(this.slug()));
 
@@ -168,10 +176,22 @@ export class PublicMenuPage {
     this.cart.add(item);
   }
 
+  /** Spaces are fetched in parallel and only decide the link: the menu never waits for them. */
+  private async loadSpaces(slug: string): Promise<void> {
+    this.hasSpaces.set(false);
+    try {
+      const list = await this.api.invoke(getPublicSpaces, { slug });
+      if (this.slug() === slug) this.hasSpaces.set(list.spaces.length > 0);
+    } catch {
+      // No link: reservations are optional on the menu page.
+    }
+  }
+
   private async load(slug: string): Promise<void> {
     this.cart.useSlug(slug);
     this.menu.set(null);
     this.error.set(null);
+    void this.loadSpaces(slug);
     try {
       const menu = await this.api.invoke(getPublicMenu, { slug });
       this.menu.set(menu);

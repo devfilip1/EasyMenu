@@ -276,7 +276,7 @@ código.
   - o link "Reservar espaço" para `/m/{slug}/reservar` aparece só quando `getPublicSpaces` devolve ao menos um espaço;
   - lista vazia ou erro na chamada oculta o link, sem quebrar o cardápio;
   - a chamada não bloqueia a renderização do cardápio.
-- [ ] T032 [US2] [IMPL-FRONT] Link em `frontend/src/app/features/public-menu/public-menu.page.ts` (depende de: T031). T031 verde.
+- [X] T032 [US2] [IMPL-FRONT] Link em `frontend/src/app/features/public-menu/public-menu.page.ts` (depende de: T031). T031 verde.
 - [X] T033 [P] [US2] [TEST-FRONT] `frontend/src/app/features/reservations/reserve.page.spec.ts` (rota `/m/:slug/reservar`) (depende de: T013, T015):
   - **Lista de espaços**: nome, descrição, foto ou placeholder, "até N pessoas" e valor pelo `BrlPipe` ou "Sem custo"; 404 mostra "Estabelecimento não encontrado"; lista vazia mostra "Nenhum espaço disponível para reserva no momento".
   - **Escolha do espaço e da data**:
