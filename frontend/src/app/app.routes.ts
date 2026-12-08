@@ -14,6 +14,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/reservations/reserve.page').then((m) => m.ReservePage),
   },
   {
+    path: 'reserva/:publicToken',
+    title: 'Reserva',
+    loadComponent: () =>
+      import('./features/reservations/reservation.page').then((m) => m.ReservationPage),
+  },
+  {
     path: 'pedido/:publicToken',
     title: 'Pedido',
     loadComponent: () =>

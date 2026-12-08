@@ -322,7 +322,7 @@ do aparelho.
   - 404 mostra "Reserva não encontrada".
   - Abrir a página grava ou atualiza a entrada `kind: 'reservation'` no `OrderHistoryStore`.
   - Nome com `<script>` aparece como texto.
-- [ ] T037 [US3] [IMPL-FRONT] `frontend/src/app/features/reservations/reservation.page.ts` e a rota `/reserva/:publicToken` (depende de: T036). T036 verde.
+- [X] T037 [US3] [IMPL-FRONT] `frontend/src/app/features/reservations/reservation.page.ts` e a rota `/reserva/:publicToken` (depende de: T036). T036 verde.
 - [X] T038 [P] [US3] [TEST-FRONT] `frontend/src/app/features/public-menu/device-history.component.spec.ts` e ampliação de `public-menu.page.spec.ts` (depende de: T013, T015):
   - o bloco "No seu aparelho" mostra `entriesForSlug(slug)`:
     - pedido com o código e link para `/pedido/{token}`;
