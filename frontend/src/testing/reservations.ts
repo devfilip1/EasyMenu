@@ -60,3 +60,25 @@ export function publicReservation(overrides: Partial<PublicReservation> = {}): P
     ...overrides,
   };
 }
+
+export function adminReservation(
+  overrides: Partial<import('../app/api/generated/models/admin-reservation').AdminReservation> = {},
+): import('../app/api/generated/models/admin-reservation').AdminReservation {
+  return {
+    id: 'resv-1',
+    code: 'K7P4QX',
+    status: 'confirmed',
+    spaceId: 'space-camarote',
+    spaceName: 'Camarote 1',
+    date: '2026-12-11',
+    partySize: 4,
+    customerName: 'Maria',
+    customerPhone: '11987654321',
+    priceCents: 50000,
+    refundedCents: null,
+    cancellationReason: null,
+    cancelledAt: null,
+    createdAt: '2026-12-08T12:00:00Z',
+    ...overrides,
+  };
+}
