@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<CheckoutService>();
         services.AddScoped<KitchenService>();
         services.AddScoped<SpaceService>();
+        services.AddScoped<ReservationAdminService>();
         services.AddScoped<PublicSpaceService>();
         services.AddScoped<ReservationService>();
         services.AddSingleton<IReservationCodeGenerator, RandomReservationCodeGenerator>();
