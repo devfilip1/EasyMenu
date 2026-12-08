@@ -31,6 +31,22 @@ const MESSAGES: Record<ErrorCode, string> = {
   pickup_code_required: 'Informe o código de retirada',
   invalid_pickup_code: 'Código de retirada incorreto',
   order_already_picked_up: 'Este pedido já foi retirado',
+  // Space reservations (feature 002).
+  invalid_capacity: 'A capacidade deve ser de 1 a 500 pessoas.',
+  invalid_weekdays: 'Escolha ao menos um dia da semana.',
+  invalid_space_price: 'Informe um valor igual ou maior que zero.',
+  space_has_future_reservations:
+    'Este espaço tem reservas confirmadas a partir de hoje. Desative-o ou cancele as reservas antes de remover.',
+  space_unavailable: 'Este espaço não está disponível para reserva.',
+  date_not_available: 'Este espaço não aceita reservas nesse dia da semana.',
+  invalid_reservation_date: 'Escolha uma data entre hoje e os próximos 60 dias.',
+  party_size_exceeds_capacity: 'O número de pessoas passa da capacidade do espaço.',
+  invalid_phone: 'Informe um telefone com DDD (10 ou 11 dígitos).',
+  space_already_reserved:
+    'Este espaço já está reservado nesta data. Escolha outra data ou outro espaço.',
+  reservation_not_found: 'Reserva não encontrada.',
+  reservation_already_cancelled: 'Esta reserva já está cancelada.',
+  cancellation_reason_required: 'Informe o motivo do cancelamento.',
   unauthorized: 'Sua sessão expirou. Entre novamente.',
   forbidden: 'Você não tem permissão para esta ação.',
   rate_limited: 'Muitas tentativas. Aguarde um instante e tente novamente.',
