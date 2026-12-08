@@ -224,3 +224,22 @@ export async function loginAs(page: Page, session: AuthResponse): Promise<void> 
     [AUTH_STORAGE_KEY, JSON.stringify(stored)] as const,
   );
 }
+
+/**
+ * POST /api/staff as the owner, then logs the new kitchen member in. Returns the kitchen
+ * session (for `loginAs`) and its credentials.
+ */
+export async function createKitchenMember(
+  request: APIRequestContext,
+  owner: Pick<AuthResponse, 'accessToken'>,
+  password: string = DEFAULT_PASSWORD,
+): Promise<AuthResponse & { email: string; password: string }> {
+  const email = uniqueEmail('cozinha');
+  const response = await request.post(`${API_URL}/api/staff`, {
+    headers: bearer(owner),
+    data: { name: 'Cozinha E2E', email, password },
+  });
+  await json<unknown>(response, 'createKitchenMember');
+  const session = await login(request, email, password);
+  return { ...session, email, password };
+}
