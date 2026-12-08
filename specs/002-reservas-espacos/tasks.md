@@ -64,7 +64,7 @@ Específicas da 002:
 build do front (`Record<ErrorCode, string>`) e o `OpenApiContractTests` (enum de `code` em todas
 as operações implementadas), e só esses dois pares restauram tudo (research R14).
 
-- [ ] T001 [P] [TEST-FRONT] Ampliar `frontend/src/app/core/errors/problem.spec.ts` com as mensagens pt-BR dos códigos novos (depende de: contrato `x-feature 002`). O `it.each(ERROR_CODE)` já exige mensagem para todo código; acrescentar as asserções de texto exato:
+- [X] T001 [P] [TEST-FRONT] Ampliar `frontend/src/app/core/errors/problem.spec.ts` com as mensagens pt-BR dos códigos novos (depende de: contrato `x-feature 002`). O `it.each(ERROR_CODE)` já exige mensagem para todo código; acrescentar as asserções de texto exato:
   - `invalid_capacity`: "A capacidade deve ser de 1 a 500 pessoas.";
   - `invalid_weekdays`: "Escolha ao menos um dia da semana.";
   - `invalid_space_price`: "Informe um valor igual ou maior que zero.";
