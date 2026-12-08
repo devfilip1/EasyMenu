@@ -7,6 +7,7 @@ using EasyMenu.Api.RateLimiting;
 using EasyMenu.Api.Realtime;
 using EasyMenu.Api.Serialization;
 using EasyMenu.Application;
+using EasyMenu.Application.Common;
 using EasyMenu.Infrastructure;
 using EasyMenu.Infrastructure.Auth;
 using EasyMenu.Infrastructure.Persistence;
@@ -40,6 +41,7 @@ builder.Services.AddOpenApi(options => options
     .AddOperationTransformer<RequiredFormFieldsOperationTransformer>());
 builder.Services.AddApiRealtime();
 builder.Services.AddApplication();
+builder.Services.AddOptions<ReservationOptions>().BindConfiguration(ReservationOptions.SectionName);
 builder.Services.AddInfrastructure();
 // A relative Storage:ImagesPath is relative to the content root, both for uploads and for /media.
 builder.Services.PostConfigure<StorageOptions>(options =>

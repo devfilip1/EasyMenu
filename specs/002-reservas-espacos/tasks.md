@@ -99,7 +99,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - `MaxReservationDate = Today + 60`;
   - `IsWithinWindow(d)` é verdadeiro em `Today` e em `Today + 60`, e falso em `Today - 1` e em `Today + 61`;
   - fuso inválido na configuração falha na construção com mensagem clara.
-- [ ] T007 [IMPL-BACK] (depende de: T006). T006 verde.
+- [X] T007 [IMPL-BACK] (depende de: T006). T006 verde.
   - `backend/src/EasyMenu.Application/Abstractions/IBusinessCalendar.cs`;
   - `backend/src/EasyMenu.Application/Common/{BusinessCalendar.cs,ReservationOptions.cs}`;
   - registro em `AddApplication`;
