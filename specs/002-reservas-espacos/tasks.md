@@ -413,6 +413,12 @@ do aparelho.
   Assumptions; research R17).
 - **BL-04 Fotos de espaços removidos** ficam em disco. Limpar junto com a troca de
   `IImageStorage` para S3/R2 (research R6).
+- **BL-05 Cobrança antes do save na reserva** (revisão 9): `ReservationService.PlaceAsync` cobra antes do
+  `SaveChanges`; quem perde a corrida no índice parcial leva 409 já cobrado. Mesmo padrão do checkout da 001:
+  tratar junto com a T139 (idempotência + `RefundAsync`) da 001 quando houver gateway real.
+- **BL-06 Foco após cancelar na agenda** (revisão 9, a11y): em `agenda.page.ts` `onCancelled`, o botão some e o
+  foco cai no `body` sem anúncio. Focar a linha cancelada ou anunciar "Reserva {código} cancelada" numa live
+  region (par TEST-FRONT → IMPL-FRONT).
 
 ---
 
