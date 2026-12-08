@@ -315,7 +315,7 @@ do aparelho.
 
 **Independent Test**: E2E T040.
 
-- [ ] T036 [P] [US3] [TEST-FRONT] `frontend/src/app/features/reservations/reservation.page.spec.ts` (rota `/reserva/:publicToken`) (depende de: T013, T015):
+- [X] T036 [P] [US3] [TEST-FRONT] `frontend/src/app/features/reservations/reservation.page.spec.ts` (rota `/reserva/:publicToken`) (depende de: T013, T015):
   - **Dados**: carrega `getPublicReservation`; mostra o código em destaque, estabelecimento, espaço, data (`formatReservationDate`), pessoas, nome, valor (`BrlPipe` ou "Sem custo") e telefone `•••• {last4}`.
   - **Status**: em `role="status"`. `confirmed` mostra "Confirmada". `cancelled` com `refundedCents` mostra "Cancelada — valor estornado" com o valor; com valor zero, só "Cancelada". Nos dois casos, o motivo é exibido.
   - **Sem ação de alterar**: não há botão de cancelar nem de alterar; aparece o texto "Para desistir ou mudar a data, fale com o estabelecimento.".
@@ -323,7 +323,7 @@ do aparelho.
   - Abrir a página grava ou atualiza a entrada `kind: 'reservation'` no `OrderHistoryStore`.
   - Nome com `<script>` aparece como texto.
 - [ ] T037 [US3] [IMPL-FRONT] `frontend/src/app/features/reservations/reservation.page.ts` e a rota `/reserva/:publicToken` (depende de: T036). T036 verde.
-- [ ] T038 [P] [US3] [TEST-FRONT] `frontend/src/app/features/public-menu/device-history.component.spec.ts` e ampliação de `public-menu.page.spec.ts` (depende de: T013, T015):
+- [X] T038 [P] [US3] [TEST-FRONT] `frontend/src/app/features/public-menu/device-history.component.spec.ts` e ampliação de `public-menu.page.spec.ts` (depende de: T013, T015):
   - o bloco "No seu aparelho" mostra `entriesForSlug(slug)`:
     - pedido com o código e link para `/pedido/{token}`;
     - reserva com espaço, data e **status atual** (busca `getPublicReservation` para cada reserva ao abrir; "Confirmada"/"Cancelada") e link para `/reserva/{token}`;
@@ -331,7 +331,7 @@ do aparelho.
   - sem entradas, o bloco não aparece;
   - o link "Acompanhar meu pedido" da 001 continua.
 - [ ] T039 [US3] [IMPL-FRONT] `frontend/src/app/features/public-menu/device-history.component.ts` e uso em `public-menu.page.ts` (depende de: T032, T038). T038 verde.
-- [ ] T040 [US3] [TEST-FRONT] `frontend/e2e/us3-reservation-page.spec.ts` (depende de: T035). Fica verde com T030, T037 e T039. Fluxo:
+- [X] T040 [US3] [TEST-FRONT] `frontend/e2e/us3-reservation-page.spec.ts` (depende de: T035). Fica verde com T030, T037 e T039. Fluxo:
   - reservar;
   - a página mostra "Confirmada" e `•••• 4321`;
   - noutra página do mesmo contexto, `/m/{slug}` mostra a reserva em "No seu aparelho" e o link abre a página;
