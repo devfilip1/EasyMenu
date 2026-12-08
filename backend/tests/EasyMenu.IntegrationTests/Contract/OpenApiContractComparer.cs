@@ -63,6 +63,52 @@ public static class OpenApiContractComparer
         return divergences;
     }
 
+    public const string FeatureExtension = "x-feature";
+
+    /// <summary>
+    /// Pending-operation gate (T090 + feature workflow). Returns one message per violation:
+    /// an operation with <c>x-pending: true</c> and no <c>x-feature</c>; an operation with <c>x-pending: true</c> whose
+    /// <c>x-feature</c> is not in <paramref name="featuresInProgress"/>; a feature in progress without a spec folder
+    /// (<paramref name="featureSpecExists"/>). An implemented operation with <c>x-feature</c> and no <c>x-pending</c> is valid.
+    /// </summary>
+    public static IReadOnlyList<string> PendingViolations(
+        JsonObject contract, IReadOnlyCollection<string> featuresInProgress, Func<string, bool> featureSpecExists)
+    {
+        var violations = new List<string>();
+        foreach (var (key, op) in ReadOperations(contract))
+        {
+            if (!IsPending(op.Operation))
+            {
+                continue;
+            }
+
+            var feature = FeatureOf(op.Operation);
+            if (feature is null)
+            {
+                violations.Add($"{key}: marked {PendingExtension}: true without {FeatureExtension} — implement it or tag the feature that owns it.");
+            }
+            else if (!featuresInProgress.Contains(feature))
+            {
+                violations.Add($"{key}: marked {PendingExtension}: true for feature '{feature}', which is not in progress (allowlist: [{Join(featuresInProgress)}]).");
+            }
+        }
+
+        foreach (var feature in featuresInProgress.Order(StringComparer.Ordinal))
+        {
+            if (!featureSpecExists(feature))
+            {
+                violations.Add($"feature in progress '{feature}' has no specs/{feature}/ folder (typo?).");
+            }
+        }
+
+        return violations;
+    }
+
+    private static string? FeatureOf(JsonObject operation) =>
+        operation[FeatureExtension] is JsonValue v && v.TryGetValue<string>(out var feature) && !string.IsNullOrWhiteSpace(feature)
+            ? feature.Trim()
+            : null;
+
     /// <summary>"METHOD /path" of every contract operation still marked <c>x-pending: true</c> (sorted).</summary>
     public static IReadOnlyList<string> PendingOperations(JsonObject contract) =>
         ReadOperations(contract).Where(kv => IsPending(kv.Value.Operation)).Select(kv => kv.Key).ToList();

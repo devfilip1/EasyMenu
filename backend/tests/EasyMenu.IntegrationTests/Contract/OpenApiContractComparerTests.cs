@@ -512,6 +512,88 @@ public sealed class OpenApiContractComparerTests
         OpenApiContractComparer.PendingOperations(_contract).Should().BeEmpty();
     }
 
+    // ------------------------------------------------------------------ features in progress (x-feature)
+
+    private const string Feature = "002-reservas-espacos";
+
+    private static readonly Func<string, bool> AllSpecsExist = _ => true;
+
+    private JsonObject PendingOrders => (JsonObject)_contract["paths"]!["/orders"]!["get"]!;
+
+    [Fact]
+    public void Pending_operation_without_x_feature_is_a_violation()
+    {
+        var violations = OpenApiContractComparer.PendingViolations(_contract, [Feature], AllSpecsExist);
+
+        violations.Should().ContainSingle().Which.Should().StartWith("GET /orders:").And.Contain("without x-feature");
+    }
+
+    [Fact]
+    public void Pending_operation_of_a_feature_in_progress_is_allowed()
+    {
+        PendingOrders["x-feature"] = Feature;
+
+        OpenApiContractComparer.PendingViolations(_contract, [Feature], AllSpecsExist).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Pending_operation_of_a_feature_not_in_progress_is_a_violation()
+    {
+        PendingOrders["x-feature"] = "003-outra-coisa";
+
+        OpenApiContractComparer.PendingViolations(_contract, [Feature], AllSpecsExist).Should().ContainSingle()
+            .Which.Should().StartWith("GET /orders:").And.Contain("'003-outra-coisa'").And.Contain("not in progress");
+    }
+
+    [Fact]
+    public void Empty_allowlist_is_the_full_check()
+    {
+        PendingOrders["x-feature"] = Feature;
+
+        OpenApiContractComparer.PendingViolations(_contract, [], AllSpecsExist).Should().ContainSingle()
+            .Which.Should().StartWith("GET /orders:");
+    }
+
+    [Fact]
+    public void Feature_in_progress_without_spec_folder_is_a_violation()
+    {
+        PendingOrders["x-feature"] = Feature;
+
+        var violations = OpenApiContractComparer.PendingViolations(_contract, ["002-reservas-espaco"], _ => false);
+
+        violations.Should().HaveCount(2);
+        violations.Should().Contain(v => v.StartsWith("GET /orders:") && v.Contains("not in progress"));
+        violations.Should().Contain(v => v.Contains("'002-reservas-espaco'") && v.Contains("specs/002-reservas-espaco/"));
+    }
+
+    [Fact]
+    public void Implemented_operation_with_x_feature_and_without_x_pending_is_valid()
+    {
+        PendingOrders.Remove("x-pending");
+        PendingOrders["x-feature"] = Feature;
+        _contract["paths"]!["/items/{id}"]!["get"]!["x-feature"] = Feature;
+
+        OpenApiContractComparer.PendingViolations(_contract, [], AllSpecsExist).Should().BeEmpty("x-feature alone is documentation");
+    }
+
+    [Fact]
+    public void Comparer_ignores_x_feature()
+    {
+        _contract["paths"]!["/items/{id}"]!["get"]!["x-feature"] = Feature;   // implemented operation
+        PendingOrders["x-feature"] = Feature;                                   // pending and absent from the API
+
+        Compare().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Implemented_operation_still_marked_pending_is_reported_even_with_x_feature()
+    {
+        _generated["paths"]!["/orders"] = JsonNode.Parse("""{ "get": { "responses": { "200": { "description": "OK" } } } }""");
+        PendingOrders["x-feature"] = Feature;
+
+        Compare().Should().ContainSingle().Which.Should().Contain("remova x-pending de GET /orders");
+    }
+
     [Fact]
     public void All_divergences_are_listed_not_only_the_first()
     {

@@ -22,14 +22,26 @@ public sealed class OpenApiContractTests(EasyMenuApiFactory factory) : Integrati
             divergences.Count, Environment.NewLine, string.Join(Environment.NewLine, divergences.Select(d => "  - " + d)));
     }
 
-    /// <summary>MVP closure (T090): every contract operation is implemented, so no <c>x-pending</c> may remain.</summary>
-    [Fact]
-    public void Contract_has_no_pending_operations()
-    {
-        var pending = OpenApiContractComparer.PendingOperations(OpenApiDocuments.LoadContract());
+    /// <summary>
+    /// Features whose operations may still be <c>x-pending: true</c> (each tagged with <c>x-feature</c>). Everything else —
+    /// the closed MVP 001 included — must be fully implemented. Empty it when the feature is done (full check again).
+    /// </summary>
+    public static readonly string[] FeaturesInProgress = ["002-reservas-espacos"];
 
-        pending.Should().BeEmpty(
-            "the MVP is closed: remove x-pending from contracts/openapi.yaml once each operation is implemented. Still pending:{0}{1}{0}",
-            Environment.NewLine, string.Join(Environment.NewLine, pending.Select(p => "  - " + p)));
+    /// <summary>
+    /// T090 + feature workflow: no <c>x-pending</c> outside the features in progress; pending operations must name their
+    /// feature with <c>x-feature</c>; every feature in progress must have a <c>specs/{feature}/</c> folder.
+    /// </summary>
+    [Fact]
+    public void Contract_has_no_pending_operations_outside_features_in_progress()
+    {
+        var specs = Path.Combine(OpenApiDocuments.RepositoryRoot(), "specs");
+
+        var violations = OpenApiContractComparer.PendingViolations(
+            OpenApiDocuments.LoadContract(), FeaturesInProgress, feature => Directory.Exists(Path.Combine(specs, feature)));
+
+        violations.Should().BeEmpty(
+            "only operations of a feature in progress (x-feature in [{0}]) may stay x-pending. Violations:{1}{2}{1}",
+            string.Join(", ", FeaturesInProgress), Environment.NewLine, string.Join(Environment.NewLine, violations.Select(v => "  - " + v)));
     }
 }

@@ -11,6 +11,9 @@ public static class OpenApiDocuments
 {
     public static JsonObject LoadContract() => ParseYaml(File.ReadAllText(FindContractFile()));
 
+    /// <summary>Repository root: the folder that contains <c>contracts/openapi.yaml</c>.</summary>
+    public static string RepositoryRoot() => Directory.GetParent(Path.GetDirectoryName(FindContractFile())!)!.FullName;
+
     public static JsonObject ParseJson(string json) =>
         JsonNode.Parse(json) as JsonObject ?? throw new FormatException("OpenAPI JSON root must be an object.");
 
