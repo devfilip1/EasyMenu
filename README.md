@@ -78,10 +78,11 @@ npm run e2e                     # todos os specs, nos projetos mobile-chrome e d
 npx playwright test e2e/us2-checkout.spec.ts --project=desktop-chrome   # um spec só
 ```
 
-- **Rate limit**: a suíte cria donos e pedidos aos montes em poucos segundos, e os limites do
-  `appsettings.json` (ex.: `Auth` 10 por 60 s) devolveriam 429 já no setup. Por isso a API que o
-  Playwright sobe recebe `RateLimiting__Auth__PermitLimit`, `RateLimiting__Checkout__PermitLimit` e
-  `RateLimiting__OrderSubscribe__PermitLimit` = 10000 (valores já exportados no shell têm
+- **Rate limit**: a suíte cria donos, pedidos e reservas aos montes em poucos segundos, e os
+  limites do `appsettings.json` (ex.: `Auth` e `Reservation`, 10 por 60 s) devolveriam 429 já no
+  setup. Por isso a API que o Playwright sobe recebe `RateLimiting__Auth__PermitLimit`,
+  `RateLimiting__Checkout__PermitLimit`, `RateLimiting__OrderSubscribe__PermitLimit` e
+  `RateLimiting__Reservation__PermitLimit` = 10000 (valores já exportados no shell têm
   precedência). Os testes de rate limit do back usam `WithRateLimits` e não são afetados.
 - **API já rodando**: fora do CI, o Playwright reaproveita servidores que já estejam nas portas
   5080/4200, e aí os limites acima **não** se aplicam. Pare a API antes ou suba-a com as mesmas

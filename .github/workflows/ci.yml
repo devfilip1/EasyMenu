@@ -95,6 +95,7 @@ jobs:
       RateLimiting__Auth__PermitLimit: 10000
       RateLimiting__Checkout__PermitLimit: 10000
       RateLimiting__OrderSubscribe__PermitLimit: 10000
+      RateLimiting__Reservation__PermitLimit: 10000
     steps:
       - uses: actions/checkout@v4
 
@@ -162,6 +163,7 @@ jobs:
       RateLimiting__Auth__PermitLimit: 10000
       RateLimiting__Checkout__PermitLimit: 10000
       RateLimiting__OrderSubscribe__PermitLimit: 10000
+      RateLimiting__Reservation__PermitLimit: 10000
       # Selects the `prod-headers` Playwright project and skips `ng serve` (see playwright.config.ts).
       E2E_PROD_URL: http://localhost:8080
       # Same origin (research R18): the browser only talks to nginx, which proxies /api/, /hubs/

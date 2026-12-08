@@ -23,7 +23,7 @@ const PROD_HEADERS_SPEC = /security-headers\.spec\.ts/;
  * The backend's rate limiting tests use their own limits (WithRateLimits) and are unaffected.
  */
 const E2E_RATE_LIMITS = Object.fromEntries(
-  ['Auth', 'Checkout', 'OrderSubscribe'].map((policy) => {
+  ['Auth', 'Checkout', 'OrderSubscribe', 'Reservation'].map((policy) => {
     const key = `RateLimiting__${policy}__PermitLimit`;
     return [key, process.env[key] ?? '10000'];
   }),
