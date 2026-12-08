@@ -141,7 +141,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - `maskedPhone('4321')` dá `"•••• 4321"`;
   - `phoneDigits('(11) 98765-4321')` dá `"11987654321"`;
   - `isPlausiblePhone` aceita 10 ou 11 dígitos depois da limpeza, como validação de UX: o servidor é a regra.
-- [ ] T015 [IMPL-FRONT] `frontend/src/app/shared/reservations/reservation-format.ts` (depende de: T014). T014 verde.
+- [X] T015 [IMPL-FRONT] `frontend/src/app/shared/reservations/reservation-format.ts` (depende de: T014). T014 verde.
 
 **Checkpoint**: domínio, migration, calendário, histórico e utilitários prontos; suítes verdes.
 
