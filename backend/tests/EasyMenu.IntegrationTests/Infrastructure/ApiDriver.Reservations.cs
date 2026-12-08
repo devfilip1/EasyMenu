@@ -13,6 +13,47 @@ public sealed partial class ApiDriver
     /// <summary>Bit per <see cref="DayOfWeek"/> (Sunday = 1), as stored in <c>spaces.weekdays_mask</c>.</summary>
     public const short AllWeekdaysMask = 127;
 
+    // ------------------------------------------------------------------ spaces (API)
+
+    /// <summary>A valid <c>SpaceRequest</c>: "Camarote 1", 12 people, R$ 500,00, Friday and Saturday, active.</summary>
+    public static SpaceRequest DefaultSpace(string name = "Camarote 1") =>
+        new(name, "Vista para o palco", 12, 50_000, true, ["friday", "saturday"]);
+
+    /// <summary><c>POST /api/spaces</c> (raw response).</summary>
+    public Task<HttpResponseMessage> PostSpaceAsync(string? token, object request) =>
+        CreateClient(token).PostAsync("/api/spaces", System.Net.Http.Json.JsonContent.Create(request, request.GetType(), options: Json));
+
+    /// <summary>Creates a space through the API (fails the test if not 2xx).</summary>
+    public async Task<SpaceDto> CreateSpaceAsync(string ownerToken, SpaceRequest? request = null) =>
+        await ReadSuccessAsync<SpaceDto>(await PostSpaceAsync(ownerToken, request ?? DefaultSpace()), "create space");
+
+    /// <summary><c>GET /api/spaces</c> (fails the test if not 2xx).</summary>
+    public async Task<IReadOnlyList<SpaceDto>> ListSpacesAsync(string ownerToken) =>
+        await ReadSuccessAsync<List<SpaceDto>>(await CreateClient(ownerToken).GetAsync("/api/spaces"), "list spaces");
+
+    /// <summary>"Today" as the API sees it: the fake clock in America/Sao_Paulo (002 research R1).</summary>
+    public DateOnly TodayInSaoPaulo() =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(factory.Clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo")).DateTime);
+
+    /// <summary>Reads one column of a reservation with raw SQL (e.g. to check snapshots).</summary>
+    public async Task<T> ReadReservationColumnAsync<T>(Guid reservationId, string column)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var sql = column switch
+        {
+            "space_name_snapshot" => """SELECT space_name_snapshot AS "Value" FROM reservations WHERE id = {0}""",
+            "price_cents" => """SELECT price_cents AS "Value" FROM reservations WHERE id = {0}""",
+            "status" => """SELECT status AS "Value" FROM reservations WHERE id = {0}""",
+            "refunded_cents" => """SELECT refunded_cents AS "Value" FROM reservations WHERE id = {0}""",
+            "cancellation_reason" => """SELECT cancellation_reason AS "Value" FROM reservations WHERE id = {0}""",
+            _ => throw new ArgumentOutOfRangeException(nameof(column), column, "Add the column to ReadReservationColumnAsync."),
+        };
+        return await db.Database.SqlQueryRaw<T>(sql, reservationId).SingleAsync();
+    }
+
+    // ------------------------------------------------------------------ raw SQL
+
     /// <summary>Runs raw SQL against the test database (outside any tenant).</summary>
     public async Task ExecuteSqlAsync(FormattableString sql)
     {
@@ -71,6 +112,17 @@ public sealed partial class ApiDriver
 public sealed record SpaceRequest(
     string Name,
     string? Description,
+    int Capacity,
+    long PriceCents,
+    bool IsActive,
+    IReadOnlyList<string> Weekdays);
+
+/// <summary>Contract <c>Space</c>.</summary>
+public sealed record SpaceDto(
+    Guid Id,
+    string Name,
+    string? Description,
+    string? PhotoUrl,
     int Capacity,
     long PriceCents,
     bool IsActive,

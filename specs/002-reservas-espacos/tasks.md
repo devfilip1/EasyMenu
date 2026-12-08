@@ -153,7 +153,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
 
 **Independent Test**: E2E T024.
 
-- [ ] T016 [P] [US1] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/Spaces/SpacesEndpointsTests.cs` + `Infrastructure/ApiDriver.Reservations.cs` (`CreateSpaceAsync`; `InsertReservationAsync` direto no banco, para os cenários de remoção antes do POST público existir) (depende de: T011):
+- [X] T016 [P] [US1] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/Spaces/SpacesEndpointsTests.cs` + `Infrastructure/ApiDriver.Reservations.cs` (`CreateSpaceAsync`; `InsertReservationAsync` direto no banco, para os cenários de remoção antes do POST público existir) (depende de: T011):
   - `POST` dá 201 com todos os campos, e o valor 0 é aceito;
   - `GET` lista por nome, sem os removidos e com os inativos;
   - `GET` por id;
