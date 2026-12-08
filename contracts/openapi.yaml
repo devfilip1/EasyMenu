@@ -971,7 +971,6 @@ paths:
     parameters:
       - $ref: "#/components/parameters/Slug"
     get:
-      x-pending: true
       x-feature: 002-reservas-espacos
       tags: [PublicReservations]
       operationId: getPublicSpaces
@@ -1001,7 +1000,6 @@ paths:
         required: true
         schema: { type: string, format: uuid }
     get:
-      x-pending: true
       x-feature: 002-reservas-espacos
       tags: [PublicReservations]
       operationId: getSpaceAvailability

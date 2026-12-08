@@ -232,7 +232,7 @@ código.
     - espaço inativo, removido ou de outro estabelecimento dá 404 `not_found`.
 
   Operações cobertas: `GET /api/public/establishments/{slug}/spaces` e `GET …/spaces/{spaceId}/availability`.
-- [ ] T026 [US2] [IMPL-BACK] `backend/src/EasyMenu.Application/Reservations/PublicSpaceService.cs` e `backend/src/EasyMenu.Api/Controllers/PublicSpacesController.cs` (`[AllowAnonymous]`, `IgnoreQueryFilters` + `DeletedAt == null` explícito) (depende de: T017, T025). T025 verde; remover o `x-pending` das 2 operações.
+- [X] T026 [US2] [IMPL-BACK] `backend/src/EasyMenu.Application/Reservations/PublicSpaceService.cs` e `backend/src/EasyMenu.Api/Controllers/PublicSpacesController.cs` (`[AllowAnonymous]`, `IgnoreQueryFilters` + `DeletedAt == null` explícito) (depende de: T017, T025). T025 verde; remover o `x-pending` das 2 operações.
 - [X] T027 [US2] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/PublicReservations/PlaceReservationTests.cs` (depende de: T025):
   - **Sucesso**:
     - 201 `PublicReservation` com `code` `^[2-9A-HJKMNP-Z]{6}$`, `publicToken` de 43 caracteres, `status=confirmed`, `priceCents` igual ao valor **atual** do espaço e `customerPhoneLast4`;
