@@ -218,7 +218,7 @@ código.
 
 ### Back
 
-- [ ] T025 [P] [US2] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/PublicReservations/PublicSpacesEndpointsTests.cs` (depende de: T016):
+- [X] T025 [P] [US2] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/PublicReservations/PublicSpacesEndpointsTests.cs` (depende de: T016):
   - **Lista** `GET …/spaces`:
     - anônimo dá 200, só com espaços ativos e não removidos, ordenados por nome;
     - o JSON tem `establishment`, `today` e `maxDate` (com `Factory.Clock` em 02:59Z e 03:00Z) e **não** tem `isActive`;

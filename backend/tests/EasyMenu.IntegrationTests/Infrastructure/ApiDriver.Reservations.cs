@@ -52,6 +52,49 @@ public sealed partial class ApiDriver
         return await db.Database.SqlQueryRaw<T>(sql, reservationId).SingleAsync();
     }
 
+    // ------------------------------------------------------------------ public (anonymous)
+
+    /// <summary><c>GET /api/public/establishments/{slug}/spaces</c> (raw response).</summary>
+    public Task<HttpResponseMessage> GetPublicSpacesResponseAsync(string slug, HttpClient? client = null) =>
+        (client ?? _anonymous).GetAsync($"/api/public/establishments/{slug}/spaces");
+
+    /// <summary>Public space list (fails the test if not 2xx).</summary>
+    public async Task<PublicSpaceListDto> GetPublicSpacesAsync(string slug) =>
+        await ReadSuccessAsync<PublicSpaceListDto>(await GetPublicSpacesResponseAsync(slug), $"public spaces of '{slug}'");
+
+    /// <summary><c>GET /api/public/establishments/{slug}/spaces/{spaceId}/availability</c> (raw response).</summary>
+    public Task<HttpResponseMessage> GetAvailabilityResponseAsync(string slug, Guid spaceId) =>
+        _anonymous.GetAsync($"/api/public/establishments/{slug}/spaces/{spaceId}/availability");
+
+    /// <summary>Availability (fails the test if not 2xx).</summary>
+    public async Task<SpaceAvailabilityDto> GetAvailabilityAsync(string slug, Guid spaceId) =>
+        await ReadSuccessAsync<SpaceAvailabilityDto>(await GetAvailabilityResponseAsync(slug, spaceId), "availability");
+
+    /// <summary><c>POST /api/public/establishments/{slug}/reservations</c> (raw response).</summary>
+    public Task<HttpResponseMessage> PostReservationAsync(string slug, object request, HttpClient? client = null) =>
+        (client ?? _anonymous).PostAsync($"/api/public/establishments/{slug}/reservations",
+            System.Net.Http.Json.JsonContent.Create(request, request.GetType(), options: Json));
+
+    /// <summary>Places a reservation (fails the test if not 2xx).</summary>
+    public async Task<PublicReservationDto> PlaceReservationAsync(string slug, PlaceReservationRequest request, HttpClient? client = null) =>
+        await ReadSuccessAsync<PublicReservationDto>(await PostReservationAsync(slug, request, client), "place reservation");
+
+    /// <summary><c>GET /api/public/reservations/{publicToken}</c> (raw response).</summary>
+    public Task<HttpResponseMessage> GetPublicReservationResponseAsync(string publicToken) =>
+        _anonymous.GetAsync($"/api/public/reservations/{publicToken}");
+
+    /// <summary>The first date from today (Sao Paulo) whose weekday is <paramref name="day"/>.</summary>
+    public DateOnly Next(DayOfWeek day)
+    {
+        var date = TodayInSaoPaulo();
+        while (date.DayOfWeek != day)
+        {
+            date = date.AddDays(1);
+        }
+
+        return date;
+    }
+
     // ------------------------------------------------------------------ raw SQL
 
     /// <summary>Runs raw SQL against the test database (outside any tenant).</summary>
@@ -127,6 +170,46 @@ public sealed record SpaceDto(
     long PriceCents,
     bool IsActive,
     IReadOnlyList<string> Weekdays);
+
+/// <summary>Contract <c>PublicSpace</c>.</summary>
+public sealed record PublicSpaceDto(
+    Guid Id,
+    string Name,
+    string? Description,
+    string? PhotoUrl,
+    int Capacity,
+    long PriceCents,
+    IReadOnlyList<string> Weekdays);
+
+/// <summary>Contract <c>PublicSpaceList</c>.</summary>
+public sealed record PublicSpaceListDto(
+    PublicEstablishmentDto Establishment,
+    DateOnly Today,
+    DateOnly MaxDate,
+    IReadOnlyList<PublicSpaceDto> Spaces);
+
+/// <summary>Contract <c>SpaceAvailability</c>.</summary>
+public sealed record SpaceAvailabilityDto(Guid SpaceId, DateOnly From, DateOnly To, IReadOnlyList<DateOnly> AvailableDates);
+
+/// <summary>Contract <c>PlaceReservationRequest</c>.</summary>
+public sealed record PlaceReservationRequest(Guid SpaceId, DateOnly Date, int PartySize, string CustomerName, string CustomerPhone);
+
+/// <summary>Contract <c>PublicReservation</c>.</summary>
+public sealed record PublicReservationDto(
+    string PublicToken,
+    string Code,
+    string Status,
+    DateOnly Date,
+    int PartySize,
+    string CustomerName,
+    string CustomerPhoneLast4,
+    string SpaceName,
+    long PriceCents,
+    long? RefundedCents,
+    string? CancellationReason,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? CancelledAt,
+    PublicEstablishmentDto Establishment);
 
 /// <summary>Contract <c>CancelReservationRequest</c>.</summary>
 public sealed record CancelReservationRequest(string? Reason);
