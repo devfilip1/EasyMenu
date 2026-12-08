@@ -371,7 +371,7 @@ do aparelho.
 
   Operações cobertas: `GET /api/reservations` e `PUT /api/reservations/{reservationId}/cancel`.
 - [ ] T042 [US4] [IMPL-BACK] `backend/src/EasyMenu.Application/Reservations/ReservationAdminService.cs` e `backend/src/EasyMenu.Api/Controllers/ReservationsController.cs` (`OwnerOnly`; retry de concorrência no cancelamento, como o `KitchenService`) (depende de: T028, T041). T041 verde; remover o `x-pending` das 2 operações.
-- [ ] T043 [P] [US4] [TEST-FRONT] `frontend/src/app/features/admin/reservations/{agenda.page.spec.ts,cancel-reservation-dialog.component.spec.ts}` (depende de: T002, T015):
+- [X] T043 [P] [US4] [TEST-FRONT] `frontend/src/app/features/admin/reservations/{agenda.page.spec.ts,cancel-reservation-dialog.component.spec.ts}` (depende de: T002, T015):
   - **Agenda**:
     - ao abrir, chama `listReservations` sem `from` (o servidor usa hoje);
     - agrupa por `date` em cabeçalhos ("sex., 11/12/2026"), em ordem crescente;
@@ -385,7 +385,7 @@ do aparelho.
     - 409 `reservation_already_cancelled` aparece em `role="alert"` e recarrega;
     - sucesso atualiza a linha.
 - [ ] T044 [US4] [IMPL-FRONT] `frontend/src/app/features/admin/reservations/{agenda.page.ts,cancel-reservation-dialog.component.ts}`, ligando a rota `/admin/reservas` no lugar do componente vazio de T023 (depende de: T023, T043). T043 verde.
-- [ ] T045 [US4] [TEST-FRONT] `frontend/e2e/us4-agenda.spec.ts` (depende de: T035). Fica verde com T042 e T044. Fluxo:
+- [X] T045 [US4] [TEST-FRONT] `frontend/e2e/us4-agenda.spec.ts` (depende de: T035). Fica verde com T042 e T044. Fluxo:
   - semear reservas em datas e espaços diferentes;
   - a agenda agrupa por data;
   - filtrar por espaço e por período;
