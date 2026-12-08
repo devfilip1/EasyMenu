@@ -12,7 +12,7 @@ namespace EasyMenu.Application.Reservations;
 /// so a removed space or one of another establishment is not found.
 /// </summary>
 public sealed class SpaceService(
-    IAppDbContext db, ITenantContext tenant, IBusinessCalendar calendar, TimeProvider timeProvider)
+    IAppDbContext db, ITenantContext tenant, IImageStorage imageStorage, IBusinessCalendar calendar, TimeProvider timeProvider)
 {
     /// <summary>Ordered by name; includes inactive spaces, excludes removed ones.</summary>
     public async Task<IReadOnlyList<SpaceResponse>> ListAsync(CancellationToken cancellationToken) =>
@@ -56,6 +56,36 @@ public sealed class SpaceService(
 
         space.Delete(timeProvider.GetUtcNowForStorage());
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Saves (or replaces) the photo; a failed upload leaves the space and its current photo untouched.</summary>
+    public async Task<SpaceResponse> SetPhotoAsync(Guid id, Stream content, long length, CancellationToken cancellationToken)
+    {
+        var space = await FindAsync(id, cancellationToken);
+        var previousPath = space.PhotoPath;
+        var newPath = await imageStorage.SaveValidatedAsync(space.EstablishmentId, content, length, cancellationToken);
+        try
+        {
+            space.SetPhoto(newPath);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            imageStorage.Delete(newPath);
+            throw;
+        }
+
+        imageStorage.DeleteIfAny(previousPath);
+        return ToResponse(space);
+    }
+
+    public async Task DeletePhotoAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var space = await FindAsync(id, cancellationToken);
+        var previousPath = space.PhotoPath;
+        space.RemovePhoto();
+        await db.SaveChangesAsync(cancellationToken);
+        imageStorage.DeleteIfAny(previousPath);
     }
 
     /// <summary>Photo URL relative to the API root, or null (default image).</summary>

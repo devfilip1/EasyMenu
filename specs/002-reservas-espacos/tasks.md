@@ -178,7 +178,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - **isolamento**: dá 404.
 
   Operações cobertas: `PUT/DELETE /api/spaces/{id}/photo`.
-- [ ] T019 [US1] [IMPL-BACK] Endpoints de foto em `SpacesController`, reaproveitando `IImageStorage`, `ImageFormat` e o mapeamento de 413 (depende de: T017, T018). T018 verde; remover o `x-pending` das 2 operações.
+- [X] T019 [US1] [IMPL-BACK] Endpoints de foto em `SpacesController`, reaproveitando `IImageStorage`, `ImageFormat` e o mapeamento de 413 (depende de: T017, T018). T018 verde; remover o `x-pending` das 2 operações.
 - [X] T020 [P] [US1] [TEST-FRONT] `frontend/src/app/features/admin/spaces/{spaces.page.spec.ts,space-form.component.spec.ts}` (depende de: T002, T015):
   - **Lista**:
     - mostra nome, situação Ativo/Inativo, capacidade "até N pessoas", valor pelo `BrlPipe` ou "Sem custo", `weekdaysSummary` e foto ou placeholder;

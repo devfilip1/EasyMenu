@@ -1,5 +1,6 @@
 using EasyMenu.Api.Auth;
 using EasyMenu.Api.ErrorHandling;
+using EasyMenu.Application.Common;
 using EasyMenu.Application.Reservations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -45,6 +46,31 @@ public sealed class SpacesController(SpaceService spaces) : ControllerBase
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await spaces.DeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    // Same rules and limits as the menu item photo (002 research R6).
+    [HttpPut("{id:guid}/photo", Name = "uploadSpacePhoto")]
+    [Consumes("multipart/form-data")]
+    [LimitedMultipartBody(MenuItemsController.PhotoRequestLimitBytes)]
+    [PayloadTooLargeCode(PhotoUploads.ImageTooLarge)]
+    [ProducesResponseType<SpaceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status400BadRequest, ApiProblem.MediaType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.MediaType)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status413PayloadTooLarge, ApiProblem.MediaType)]
+    public async Task<IActionResult> UploadPhoto(
+        Guid id, [FromForm] MenuItemsController.PhotoUploadForm form, CancellationToken cancellationToken)
+    {
+        await using var content = form.File.OpenReadStream();
+        return Ok(await spaces.SetPhotoAsync(id, content, form.File.Length, cancellationToken));
+    }
+
+    [HttpDelete("{id:guid}/photo", Name = "deleteSpacePhoto")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.MediaType)]
+    public async Task<IActionResult> DeletePhoto(Guid id, CancellationToken cancellationToken)
+    {
+        await spaces.DeletePhotoAsync(id, cancellationToken);
         return NoContent();
     }
 }

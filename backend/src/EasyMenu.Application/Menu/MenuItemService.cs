@@ -10,8 +10,8 @@ namespace EasyMenu.Application.Menu;
 public sealed class MenuItemService(IAppDbContext db, ITenantContext tenant, IImageStorage imageStorage)
 {
     public const string CategoryNotFound = "category_not_found";
-    public const string ImageTooLarge = "image_too_large";
-    public const string InvalidImageType = "invalid_image_type";
+    public const string ImageTooLarge = PhotoUploads.ImageTooLarge;
+    public const string InvalidImageType = PhotoUploads.InvalidImageType;
     public const string MediaPathPrefix = "/media/";
 
     /// <summary>Ordered by category position, then item position; includes sold-out items.</summary>
@@ -95,16 +95,8 @@ public sealed class MenuItemService(IAppDbContext db, ITenantContext tenant, IIm
     public async Task<MenuItemResponse> SetPhotoAsync(Guid id, Stream content, long length, CancellationToken cancellationToken)
     {
         var item = await FindAsync(id, cancellationToken);
-        if (length > imageStorage.MaxImageBytes)
-        {
-            throw new DomainException(ImageTooLarge);
-        }
-
-        var format = ImageFormat.Detect(await ReadHeaderAsync(content, cancellationToken))
-            ?? throw new DomainException(InvalidImageType);
-
         var previousPath = item.PhotoPath;
-        var newPath = await imageStorage.SaveAsync(item.EstablishmentId, content, format, cancellationToken);
+        var newPath = await imageStorage.SaveValidatedAsync(item.EstablishmentId, content, length, cancellationToken);
         try
         {
             item.SetPhoto(newPath);
@@ -129,27 +121,7 @@ public sealed class MenuItemService(IAppDbContext db, ITenantContext tenant, IIm
         DeletePhotoFile(previousPath);
     }
 
-    private void DeletePhotoFile(string? photoPath)
-    {
-        if (photoPath is not null)
-        {
-            imageStorage.Delete(photoPath);
-        }
-    }
-
-    // Reads the first bytes for type detection and rewinds, so the whole file is stored.
-    private static async Task<byte[]> ReadHeaderAsync(Stream content, CancellationToken cancellationToken)
-    {
-        if (!content.CanSeek)
-        {
-            throw new InvalidOperationException("The photo stream must be seekable.");
-        }
-
-        var header = new byte[ImageFormat.HeaderLength];
-        var read = await content.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken);
-        content.Position = 0;
-        return header[..read];
-    }
+    private void DeletePhotoFile(string? photoPath) => imageStorage.DeleteIfAny(photoPath);
 
     /// <summary>Orders the items of a category by a complete list of their ids.</summary>
     public async Task ReorderAsync(Guid categoryId, ReorderRequest request, CancellationToken cancellationToken)

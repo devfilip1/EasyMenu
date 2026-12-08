@@ -57,7 +57,7 @@ public sealed class MenuItemsController(MenuItemService items) : ControllerBase
         Ok(await items.SetAvailabilityAsync(id, request, cancellationToken));
 
     /// <summary>Request limit: 6 MB, so a 5 MB photo plus multipart overhead fits (research R4).</summary>
-    private const long PhotoRequestLimitBytes = 6 * 1024 * 1024;
+    internal const long PhotoRequestLimitBytes = 6 * 1024 * 1024;
 
     [HttpPut("{id:guid}/photo", Name = "uploadMenuItemPhoto")]
     [Consumes("multipart/form-data")]

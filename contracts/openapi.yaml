@@ -833,7 +833,6 @@ paths:
     parameters:
       - $ref: "#/components/parameters/Id"
     put:
-      x-pending: true
       x-feature: 002-reservas-espacos
       tags: [Spaces]
       operationId: uploadSpacePhoto
@@ -869,7 +868,6 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/ProblemDetails" }
     delete:
-      x-pending: true
       x-feature: 002-reservas-espacos
       tags: [Spaces]
       operationId: deleteSpacePhoto
