@@ -330,7 +330,7 @@ do aparelho.
   - uma falha na busca de status mostra a entrada sem status, sem quebrar o bloco;
   - sem entradas, o bloco não aparece;
   - o link "Acompanhar meu pedido" da 001 continua.
-- [ ] T039 [US3] [IMPL-FRONT] `frontend/src/app/features/public-menu/device-history.component.ts` e uso em `public-menu.page.ts` (depende de: T032, T038). T038 verde.
+- [X] T039 [US3] [IMPL-FRONT] `frontend/src/app/features/public-menu/device-history.component.ts` e uso em `public-menu.page.ts` (depende de: T032, T038). T038 verde.
 - [X] T040 [US3] [TEST-FRONT] `frontend/e2e/us3-reservation-page.spec.ts` (depende de: T035). Fica verde com T030, T037 e T039. Fluxo:
   - reservar;
   - a página mostra "Confirmada" e `•••• 4321`;

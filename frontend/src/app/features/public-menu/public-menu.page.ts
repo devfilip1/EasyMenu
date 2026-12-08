@@ -19,13 +19,14 @@ import { OrderHistoryStore } from '../../core/storage/order-history.store';
 import { BrlPipe } from '../../shared/brl.pipe';
 import { CartSheetComponent } from './cart-sheet.component';
 import { CartStore } from './cart.store';
+import { DeviceHistoryComponent } from './device-history.component';
 import { MenuItemCardComponent } from './menu-item-card.component';
 
 /** Public menu of an establishment (/m/:slug), mobile-first, for anonymous guests. */
 @Component({
   selector: 'app-public-menu-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BrlPipe, CartSheetComponent, MenuItemCardComponent, RouterLink],
+  imports: [BrlPipe, CartSheetComponent, DeviceHistoryComponent, MenuItemCardComponent, RouterLink],
   template: `
     <main class="page stack" [class.with-bar]="cart.count() > 0">
       @if (error()) {
@@ -48,6 +49,8 @@ import { MenuItemCardComponent } from './menu-item-card.component';
             }
           </div>
         </header>
+
+        <app-device-history [slug]="slug()" />
 
         @for (category of current.categories; track category.id) {
           <section class="stack" [attr.aria-label]="category.name">
