@@ -262,7 +262,7 @@ código.
   - `backend/src/EasyMenu.Application/Reservations/{ReservationService.cs,RandomReservationCodeGenerator.cs,ReservationMappings.cs}`, com a ordem de validação de research R16, a checagem prévia + índice e o retry de código/token até 5 vezes;
   - `backend/src/EasyMenu.Api/Controllers/PublicReservationsController.cs` (`POST`, `[AllowAnonymous]`, `[EnableRateLimiting("reservation")]`);
   - política `reservation` em `RateLimitingSetup.cs` + `appsettings.json` (`RateLimiting:Reservation` 10/60).
-- [ ] T029 [US2] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/PublicReservations/PublicReservationEndpointTests.cs` (depende de: T027):
+- [X] T029 [US2] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/PublicReservations/PublicReservationEndpointTests.cs` (depende de: T027):
   - `GET /api/public/reservations/{publicToken}` traz todos os campos do schema, com `customerPhoneLast4` e **sem** o telefone completo;
   - **snapshot**: depois de renomear, mudar o valor e remover o espaço, a página mantém o nome e o valor (SC-005);
   - token inventado e o `code` usado como token dão 404 `reservation_not_found`.
