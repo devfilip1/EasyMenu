@@ -167,7 +167,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
 
   Operações cobertas: `GET/POST /api/spaces`, `GET/PUT/DELETE /api/spaces/{id}`.
 - [ ] T017 [US1] [IMPL-BACK] `backend/src/EasyMenu.Application/Reservations/SpaceService.cs` (+ DTOs) e `backend/src/EasyMenu.Api/Controllers/SpacesController.cs` (`OwnerOnly`, `ProducesResponseType` de todos os status do contrato) (depende de: T016). T016 e o contrato verdes; remover o `x-pending` das 5 operações.
-- [ ] T018 [P] [US1] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/Spaces/SpacePhotoTests.cs`, espelhando `Menu/MenuItemPhotoTests.cs` (depende de: T016):
+- [X] T018 [P] [US1] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/Spaces/SpacePhotoTests.cs`, espelhando `Menu/MenuItemPhotoTests.cs` (depende de: T016):
   - JPEG dá 200 com `photoUrl` `/media/{establishmentId}/…`, e o arquivo é servido;
   - um novo upload substitui e apaga o arquivo anterior;
   - arquivo entre 5 e 6 MB e corpo de 7 MB dão 413 `image_too_large`;
