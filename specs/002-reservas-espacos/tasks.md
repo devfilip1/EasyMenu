@@ -158,7 +158,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - `GET` lista por nome, sem os removidos e com os inativos;
   - `GET` por id;
   - `PUT` atualiza, inclusive `isActive` e `weekdays`;
-  - validação 400 `validation_failed` para nome vazio ou acima de 80, capacidade 0 ou 501, preço -1, `weekdays` vazio ou repetido, e dia inválido;
+  - validação 400 `validation_failed` para nome vazio, só com espaços (`"   "`, com `errors.name`) ou acima de 80, capacidade 0 ou 501, preço -1, `weekdays` vazio ou repetido, e dia inválido;
   - `DELETE` dá 204 sem reservas, ou só com reservas passadas ou canceladas, e o espaço some da lista;
   - `DELETE` com reserva `confirmed` hoje ou no futuro dá 409 `space_has_future_reservations` (usar `Factory.Clock`);
   - editar um espaço com reserva **não** altera a reserva (snapshot, lido via SQL) (FR-004);
@@ -196,7 +196,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
 - [ ] T021 [US1] [IMPL-FRONT] `frontend/src/app/features/admin/spaces/{spaces.page.ts,space-form.component.ts}` e a rota `/admin/espacos` (depende de: T020). T020 verde.
 - [ ] T022 [P] [US1] [TEST-FRONT] Novas abas (depende de: T002):
   - ampliar `frontend/src/app/features/admin/admin-shell.component.spec.ts` com as abas "Espaços" (`/admin/espacos`) e "Reservas" (`/admin/reservas`), na ordem Cardápio, Espaços, Reservas, Equipe, Pedidos, Estabelecimento, Painel da cozinha, Sair;
-  - ampliar `frontend/e2e/admin-tabs-360.spec.ts` para as 8 abas, sem rolagem horizontal da página nem do `nav` em 360, 412 e 1280 px, com cada aba inteira no viewport e ≥ 44 px.
+  - ampliar `frontend/e2e/admin-tabs-360.spec.ts` para as 8 abas (a FR-039 da 001 listava 6; a regra "todas cabem sem rolagem" vale para as 8), sem rolagem horizontal da página nem do `nav` em 360, 412 e 1280 px, com cada aba inteira no viewport e ≥ 44 px.
 - [ ] T023 [US1] [IMPL-FRONT] Abas e rotas em `frontend/src/app/features/admin/admin-shell.component.ts` e `frontend/src/app/app.routes.ts`. `/admin/reservas` aponta para um componente vazio até T044 (depende de: T022). T022 verde.
 - [ ] T024 [US1] [TEST-FRONT] `frontend/e2e/us1-spaces.spec.ts` (depende de: T022). Fica verde com T017, T019, T021 e T023. Fluxo:
   - Dono cria "Camarote 1" (12 pessoas, 500,00, sexta e sábado, com foto) e "Mesa VIP" (6, 0,00, todos os dias);
@@ -238,7 +238,8 @@ código.
     - 201 `PublicReservation` com `code` `^[2-9A-HJKMNP-Z]{6}$`, `publicToken` de 43 caracteres, `status=confirmed`, `priceCents` igual ao valor **atual** do espaço e `customerPhoneLast4`;
     - o JSON **não** contém o telefone completo;
     - `priceCents`/`totalCents` enviados no corpo são ignorados;
-    - telefone `"(11) 98765-4321"` é aceito.
+    - telefone `"(11) 98765-4321"` é aceito;
+    - valor do espaço alterado pelo Dono entre a consulta de `availability` e o `POST`: a reserva registra o valor **novo** (edge case da spec).
   - **Pagamento**: valor 0 cria `confirmed` sem chamar o gateway, e valor > 0 chama `ChargeAsync` com o valor e o `ReferenceId` da reserva (gateway espião via `ConfigureTestServices`).
   - **Validação**, cada passo da ordem do contrato com o status e o `code` exatos:
     - schema: nome vazio ou só espaços, nome acima de 60, `partySize` 0 e campos ausentes dão `validation_failed`;

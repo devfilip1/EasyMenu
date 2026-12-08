@@ -28,7 +28,7 @@ Establishment 1───* Space [T] 1───* Reservation [T]
 |---|---|---|
 | Id | Guid | PK; alternate key `(establishment_id, id)` |
 | EstablishmentId | Guid | FK → Establishment |
-| Name | string(80) | obrigatório; trim; 1–80 caracteres |
+| Name | string(80) | obrigatório; trim; 1–80 caracteres. Só espaços dá 400 `validation_failed` com `errors.name` (`ValidationException` da Application, porque o `minLength` do schema não pega) |
 | Description | string(500)? | trim; vazio ou só espaços vira `null` |
 | PhotoPath | string(300)? | `IImageStorage`, como `MenuItem` |
 | Capacity | int | 1–500 (`invalid_capacity`) |
@@ -61,7 +61,7 @@ Alterações no espaço (nome, valor, capacidade, dias, situação) **não** toc
 | Code | string(6) | alfabeto `23456789ABCDEFGHJKMNPQRSTUVWXYZ`; `ux_reservations_establishment_code` em `(establishment_id, code)` (todas as reservas) |
 | ReservationDate | DateOnly | `[hoje, hoje + 60]` (`invalid_reservation_date`), em dia habilitado (`date_not_available`) |
 | PartySize | int | 1..`Space.Capacity` na confirmação (`party_size_exceeds_capacity`) |
-| CustomerName | string(60) | obrigatório; trim; 1–60 caracteres |
+| CustomerName | string(60) | obrigatório; trim; 1–60 caracteres. Só espaços dá 400 `validation_failed` com `errors.customerName` |
 | CustomerPhone | string(11) | só dígitos, 10 ou 11, sem começar com 0 (`invalid_phone`, research R8) |
 | SpaceNameSnapshot | string(80) | nome do espaço na confirmação (FR-013) |
 | PriceCents | long | valor do espaço na confirmação (snapshot, FR-012/FR-013) |
