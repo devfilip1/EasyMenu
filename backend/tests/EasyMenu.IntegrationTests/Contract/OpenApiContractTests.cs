@@ -26,7 +26,8 @@ public sealed class OpenApiContractTests(EasyMenuApiFactory factory) : Integrati
     /// Features whose operations may still be <c>x-pending: true</c> (each tagged with <c>x-feature</c>). Everything else —
     /// the closed MVP 001 included — must be fully implemented. Empty it when the feature is done (full check again).
     /// </summary>
-    public static readonly string[] FeaturesInProgress = ["002-reservas-espacos"];
+    /// <remarks>002 closed (T049): empty again, so any x-pending fails. Add the next feature here when its contract lands.</remarks>
+    public static readonly string[] FeaturesInProgress = [];
 
     /// <summary>
     /// T090 + feature workflow: no <c>x-pending</c> outside the features in progress; pending operations must name their

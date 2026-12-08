@@ -405,7 +405,7 @@ do aparelho.
   - as listagens de B não contêm ids de A.
 - [X] T047 [P] [TEST-FRONT] Ampliar `frontend/e2e/mobile-360.spec.ts` com `/m/{slug}/reservar` (com o formulário aberto), `/reserva/{token}`, `/admin/espacos` e `/admin/reservas` (com o diálogo aberto), sem rolagem horizontal e com alvos ≥ 44 px (SC-007) (depende de: T035, T045).
 - [X] T048 [IMPL-FRONT] Ajustes responsivos nos SCSS das telas da 002 até T047 ficar verde (depende de: T047).
-- [ ] T049 [TEST-BACK] **Reativar a checagem completa de pendências**: em `backend/tests/EasyMenu.IntegrationTests/Contract/OpenApiContractTests.cs`, `FeaturesInProgress = []`. A partir daí, qualquer `x-pending` falha (depende de: T017, T019, T026, T028, T030, T042, ou seja, todas as `[IMPL-BACK]` da 002). Se restar algum `x-pending`, a suíte fica vermelha e a task volta para o Dev Back.
+- [X] T049 [TEST-BACK] **Reativar a checagem completa de pendências**: em `backend/tests/EasyMenu.IntegrationTests/Contract/OpenApiContractTests.cs`, `FeaturesInProgress = []`. A partir daí, qualquer `x-pending` falha (depende de: T017, T019, T026, T028, T030, T042, ou seja, todas as `[IMPL-BACK]` da 002). Se restar algum `x-pending`, a suíte fica vermelha e a task volta para o Dev Back.
 
 ### Backlog (sem par por enquanto)
 
