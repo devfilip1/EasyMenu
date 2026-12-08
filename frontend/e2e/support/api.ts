@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { APIRequestContext, APIResponse, Page } from '@playwright/test';
 import type {
+  AdminReservation,
+  AdminReservationPage,
   AuthResponse,
   Category,
   KitchenOrder,
@@ -318,4 +320,34 @@ export function shortReservationDate(date: string): string {
   const [y, m, d] = date.split('-').map(Number);
   const weekday = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'][new Date(y, m - 1, d).getDay()];
   return `${weekday}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+}
+
+/** GET /api/reservations as the owner (002), with optional filters. */
+export async function listReservations(
+  request: APIRequestContext,
+  owner: Pick<AuthResponse, 'accessToken'>,
+  params: Record<string, string> = {},
+): Promise<AdminReservationPage> {
+  const query = new URLSearchParams(params).toString();
+  const response = await request.get(`${API_URL}/api/reservations${query ? `?${query}` : ''}`, {
+    headers: bearer(owner),
+  });
+  return json<AdminReservationPage>(response, 'listReservations');
+}
+
+/** PUT /api/reservations/{reservationId}/cancel as the owner, found by the reservation code. */
+export async function cancelReservationByCode(
+  request: APIRequestContext,
+  owner: Pick<AuthResponse, 'accessToken'>,
+  code: string,
+  reason: string,
+): Promise<AdminReservation> {
+  const page = await listReservations(request, owner, { pageSize: '200' });
+  const reservation = page.items.find((r) => r.code === code);
+  if (!reservation) throw new Error(`E2E setup failed: no reservation with code ${code}`);
+  const response = await request.put(
+    `${API_URL}/api/reservations/${encodeURIComponent(reservation.id)}/cancel`,
+    { headers: bearer(owner), data: { reason } },
+  );
+  return json<AdminReservation>(response, 'cancelReservation');
 }
