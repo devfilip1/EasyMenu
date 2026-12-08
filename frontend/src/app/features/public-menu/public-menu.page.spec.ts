@@ -269,4 +269,53 @@ describe('PublicMenuPage', () => {
       expect(link(el, /reservar espa[çc]o/i).getAttribute('href')).toBe(`/m/${SLUG}/reservar`);
     });
   });
+
+  describe('"No seu aparelho" (002 T038)', () => {
+    it('shows the device history block with the reservations of this establishment', async () => {
+      TestBed.inject(OrderHistoryStore).remember({
+        kind: 'reservation',
+        publicToken: 'res_camarote'.padEnd(43, 'c'),
+        slug: SLUG,
+        reservationCode: 'K7P4QX',
+        spaceName: 'Camarote 1',
+        date: '2026-12-11',
+        createdAt: '2026-12-08T12:05:00Z',
+      });
+
+      await render();
+      for (const req of httpMock.match((r) => r.url.includes('/api/public/reservations/'))) {
+        req.flush({
+          publicToken: 'res_camarote'.padEnd(43, 'c'),
+          code: 'K7P4QX',
+          status: 'confirmed',
+          establishment: { name: 'Bar do Zé', slug: SLUG },
+          spaceName: 'Camarote 1',
+          date: '2026-12-11',
+          partySize: 4,
+          customerName: 'Maria',
+          customerPhoneLast4: '4321',
+          priceCents: 50000,
+          createdAt: '2026-12-08T12:05:00Z',
+        });
+      }
+      await settle(fixture);
+
+      expect(el.querySelector('app-device-history')).not.toBeNull();
+      expect(textOf(el)).toContain('No seu aparelho');
+      expect(textOf(el)).toContain('Camarote 1');
+    });
+
+    it('keeps the "Acompanhar meu pedido" link of the last order', async () => {
+      TestBed.inject(OrderHistoryStore).remember({
+        publicToken: 'ord_'.padEnd(43, 'o'),
+        slug: SLUG,
+        pickupCode: 'K7QX',
+        createdAt: '2026-12-08T12:00:00Z',
+      });
+
+      await render();
+
+      expect(link(el, /acompanhar meu pedido/i).getAttribute('href')).toBe(`/pedido/${'ord_'.padEnd(43, 'o')}`);
+    });
+  });
 });
