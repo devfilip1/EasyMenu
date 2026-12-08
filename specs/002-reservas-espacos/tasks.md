@@ -272,12 +272,12 @@ código.
 
 ### Front
 
-- [ ] T031 [P] [US2] [TEST-FRONT] Ampliar `frontend/src/app/features/public-menu/public-menu.page.spec.ts` (depende de: T002):
+- [X] T031 [P] [US2] [TEST-FRONT] Ampliar `frontend/src/app/features/public-menu/public-menu.page.spec.ts` (depende de: T002):
   - o link "Reservar espaço" para `/m/{slug}/reservar` aparece só quando `getPublicSpaces` devolve ao menos um espaço;
   - lista vazia ou erro na chamada oculta o link, sem quebrar o cardápio;
   - a chamada não bloqueia a renderização do cardápio.
 - [ ] T032 [US2] [IMPL-FRONT] Link em `frontend/src/app/features/public-menu/public-menu.page.ts` (depende de: T031). T031 verde.
-- [ ] T033 [P] [US2] [TEST-FRONT] `frontend/src/app/features/reservations/reserve.page.spec.ts` (rota `/m/:slug/reservar`) (depende de: T013, T015):
+- [X] T033 [P] [US2] [TEST-FRONT] `frontend/src/app/features/reservations/reserve.page.spec.ts` (rota `/m/:slug/reservar`) (depende de: T013, T015):
   - **Lista de espaços**: nome, descrição, foto ou placeholder, "até N pessoas" e valor pelo `BrlPipe` ou "Sem custo"; 404 mostra "Estabelecimento não encontrado"; lista vazia mostra "Nenhum espaço disponível para reserva no momento".
   - **Escolha do espaço e da data**:
     - escolher um espaço chama `getSpaceAvailability` e mostra um `<select>` de datas rotulado "Data", com as opções de `formatReservationDateShort`;
@@ -295,7 +295,7 @@ código.
     - 400 `invalid_phone`, `party_size_exceeds_capacity` ou `invalid_reservation_date` aparece no erro do campo correspondente;
     - 429 mostra a mensagem de `rate_limited`.
 - [ ] T034 [US2] [IMPL-FRONT] `frontend/src/app/features/reservations/reserve.page.ts` e a rota `/m/:slug/reservar` (depende de: T033). T033 verde.
-- [ ] T035 [US2] [TEST-FRONT] `frontend/e2e/us2-reservation.spec.ts` + helpers em `frontend/e2e/support/api.ts` (`createSpace`, `placeReservation`) (depende de: T024). Fica verde com T028, T032 e T034. Fluxo:
+- [X] T035 [US2] [TEST-FRONT] `frontend/e2e/us2-reservation.spec.ts` + helpers em `frontend/e2e/support/api.ts` (`createSpace`, `placeReservation`) (depende de: T024). Fica verde com T028, T032 e T034. Fluxo:
   - semear os espaços;
   - abrir `/m/{slug}` anônimo e ver "Reservar espaço";
   - reservar o Camarote 1 numa sexta disponível com 4 pessoas, nome e `(11) 98765-4321`;
