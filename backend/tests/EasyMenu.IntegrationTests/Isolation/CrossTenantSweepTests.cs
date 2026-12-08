@@ -169,7 +169,7 @@ public sealed class CrossTenantSweepTests(EasyMenuApiFactory factory) : Integrat
             // The right code of A's order: only the tenant check may refuse it.
             "/api/kitchen/orders/{orderId}/pickup" => new ConfirmPickupRequest(a.Order.PickupCode),
             // 002 (space reservations).
-            "/api/spaces/{id}" => new SpaceRequest("Hackeado", null, 4, 0, true, ["friday"]),
+            "/api/spaces" or "/api/spaces/{id}" => new SpaceRequest("Hackeado", null, 4, 0, true, ["friday"]),
             "/api/reservations/{reservationId}/cancel" => new CancelReservationRequest("Cancelada pelo sweep"),
             _ => null,
         };
@@ -237,6 +237,45 @@ public sealed class CrossTenantSweepTests(EasyMenuApiFactory factory) : Integrat
         }
 
         body.Should().NotContain(a.PublicOrder.PublicToken, "{0} of B must not expose A's order token", path);
+    }
+
+    /// <summary>
+    /// 002 T046 (FR-024, FR-025, SC-006): the kitchen role is refused (403 <c>forbidden</c>) on every released operation of
+    /// /api/spaces* and /api/reservations*, with or without an id, even on its own establishment's data; nothing changes.
+    /// The by-id 404s for B and the listings without ids of A are covered by the two theories above once released.
+    /// A <c>[Fact]</c> with a loop (not a theory) so it also passes while every 002 operation is still x-pending.
+    /// </summary>
+    [Fact]
+    public async Task Kitchen_gets_403_on_every_released_space_and_reservation_operation()
+    {
+        var reservationOperations = AuthenticatedOperations()
+            .Where(o => o.Path.StartsWith("/api/spaces", StringComparison.Ordinal) || o.Path.StartsWith("/api/reservations", StringComparison.Ordinal))
+            .ToList();
+        if (reservationOperations.Count == 0)
+        {
+            return; // nothing of 002 released yet
+        }
+
+        var a = await ArrangeTenantAsync();
+        var b = await ArrangeTenantAsync();
+        var before = await SnapshotAsync(a);
+        var failures = new List<string>();
+
+        foreach (var (method, path) in reservationOperations)
+        {
+            foreach (var (who, token) in new[] { ("kitchen of A", a.KitchenToken), ("kitchen of B", b.KitchenToken) })
+            {
+                using var request = new HttpRequestMessage(new HttpMethod(method), ResolvePath(path, a)) { Content = BodyFor(method, path, a, b) };
+                var problem = await ApiDriver.ReadProblemAsync(await Api.CreateClient(token).SendAsync(request));
+                if (problem.Status != 403 || problem.Code != "forbidden")
+                {
+                    failures.Add($"{method} {path} as {who}: {problem.Status} {problem.RawBody}");
+                }
+            }
+        }
+
+        failures.Should().BeEmpty("the kitchen never manages spaces or reservations");
+        (await SnapshotAsync(a)).Should().Be(before);
     }
 
     [Fact]

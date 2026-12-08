@@ -399,7 +399,7 @@ do aparelho.
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T046 [P] [TEST-BACK] Ampliar `backend/tests/EasyMenu.IntegrationTests/Isolation/CrossTenantSweepTests.cs` (depende de: T042, T030; FR-024, FR-025, SC-006):
+- [X] T046 [P] [TEST-BACK] Ampliar `backend/tests/EasyMenu.IntegrationTests/Isolation/CrossTenantSweepTests.cs` (depende de: T042, T030; FR-024, FR-025, SC-006):
   - todas as operações autenticadas da 002 com ids de A e token de B dão 404;
   - um token da Cozinha em todas as operações de `/api/spaces*` e `/api/reservations*` dá 403;
   - as listagens de B não contêm ids de A.
