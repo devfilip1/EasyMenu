@@ -45,6 +45,20 @@ public sealed class ErrorHandlingTests(EasyMenuApiFactory factory) : Integration
     [InlineData("invalid_slug", 400)]
     [InlineData("invalid_price", 400)]
     [InlineData("empty_cart", 400)]
+    // Feature 002 (space reservations), contract c079cd8 / T003.
+    [InlineData("invalid_capacity", 400)]
+    [InlineData("invalid_weekdays", 400)]
+    [InlineData("invalid_space_price", 400)]
+    [InlineData("invalid_reservation_date", 400)]
+    [InlineData("party_size_exceeds_capacity", 400)]
+    [InlineData("invalid_phone", 400)]
+    [InlineData("cancellation_reason_required", 400)]
+    [InlineData("reservation_not_found", 404)]
+    [InlineData("space_has_future_reservations", 409)]
+    [InlineData("space_unavailable", 409)]
+    [InlineData("date_not_available", 409)]
+    [InlineData("space_already_reserved", 409)]
+    [InlineData("reservation_already_cancelled", 409)]
     public async Task Domain_error_codes_map_to_the_contract_status(string code, int status)
     {
         var problem = await ApiDriver.ReadProblemAsync(await TestClient.GetAsync($"/__tests/errors/domain/{code}"));

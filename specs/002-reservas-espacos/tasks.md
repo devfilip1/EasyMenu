@@ -79,7 +79,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - `reservation_already_cancelled`: "Esta reserva já está cancelada.";
   - `cancellation_reason_required`: "Informe o motivo do cancelamento.".
 - [ ] T002 [IMPL-FRONT] As 13 mensagens em `frontend/src/app/core/errors/problem.ts` (depende de: T001). T001 verde, e `npm test` e `npm run build` verdes.
-- [ ] T003 [P] [TEST-BACK] Ampliar `backend/tests/EasyMenu.IntegrationTests/Infrastructure/ErrorHandlingTests.cs` (`Domain_error_codes_map_to_the_contract_status`) com os status dos 13 códigos (depende de: contrato `x-feature 002`):
+- [X] T003 [P] [TEST-BACK] Ampliar `backend/tests/EasyMenu.IntegrationTests/Infrastructure/ErrorHandlingTests.cs` (`Domain_error_codes_map_to_the_contract_status`) com os status dos 13 códigos (depende de: contrato `x-feature 002`):
   - 400: `invalid_capacity`, `invalid_weekdays`, `invalid_space_price`, `invalid_reservation_date`, `party_size_exceeds_capacity`, `invalid_phone`, `cancellation_reason_required`;
   - 404: `reservation_not_found`;
   - 409: `space_has_future_reservations`, `space_unavailable`, `date_not_available`, `space_already_reserved`, `reservation_already_cancelled`.
