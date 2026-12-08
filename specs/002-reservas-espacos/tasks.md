@@ -179,7 +179,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
 
   Operações cobertas: `PUT/DELETE /api/spaces/{id}/photo`.
 - [ ] T019 [US1] [IMPL-BACK] Endpoints de foto em `SpacesController`, reaproveitando `IImageStorage`, `ImageFormat` e o mapeamento de 413 (depende de: T017, T018). T018 verde; remover o `x-pending` das 2 operações.
-- [ ] T020 [P] [US1] [TEST-FRONT] `frontend/src/app/features/admin/spaces/{spaces.page.spec.ts,space-form.component.spec.ts}` (depende de: T002, T015):
+- [X] T020 [P] [US1] [TEST-FRONT] `frontend/src/app/features/admin/spaces/{spaces.page.spec.ts,space-form.component.spec.ts}` (depende de: T002, T015):
   - **Lista**:
     - mostra nome, situação Ativo/Inativo, capacidade "até N pessoas", valor pelo `BrlPipe` ou "Sem custo", `weekdaysSummary` e foto ou placeholder;
     - "Remover" pede confirmação, e o 409 `space_has_future_reservations` mostra a mensagem em `role="alert"`.
@@ -194,11 +194,11 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
     - foto depois de salvar com `uploadSpacePhoto`, e 400/413 aparecem no erro do campo de arquivo;
     - "remover foto" chama `deleteSpacePhoto`.
 - [ ] T021 [US1] [IMPL-FRONT] `frontend/src/app/features/admin/spaces/{spaces.page.ts,space-form.component.ts}` e a rota `/admin/espacos` (depende de: T020). T020 verde.
-- [ ] T022 [P] [US1] [TEST-FRONT] Novas abas (depende de: T002):
+- [X] T022 [P] [US1] [TEST-FRONT] Novas abas (depende de: T002):
   - ampliar `frontend/src/app/features/admin/admin-shell.component.spec.ts` com as abas "Espaços" (`/admin/espacos`) e "Reservas" (`/admin/reservas`), na ordem Cardápio, Espaços, Reservas, Equipe, Pedidos, Estabelecimento, Painel da cozinha, Sair;
   - ampliar `frontend/e2e/admin-tabs-360.spec.ts` para as 8 abas (a FR-039 da 001 listava 6; a regra "todas cabem sem rolagem" vale para as 8), sem rolagem horizontal da página nem do `nav` em 360, 412 e 1280 px, com cada aba inteira no viewport e ≥ 44 px.
 - [ ] T023 [US1] [IMPL-FRONT] Abas e rotas em `frontend/src/app/features/admin/admin-shell.component.ts` e `frontend/src/app/app.routes.ts`. `/admin/reservas` aponta para um componente vazio até T044 (depende de: T022). T022 verde.
-- [ ] T024 [US1] [TEST-FRONT] `frontend/e2e/us1-spaces.spec.ts` (depende de: T022). Fica verde com T017, T019, T021 e T023. Fluxo:
+- [X] T024 [US1] [TEST-FRONT] `frontend/e2e/us1-spaces.spec.ts` (depende de: T022). Fica verde com T017, T019, T021 e T023. Fluxo:
   - Dono cria "Camarote 1" (12 pessoas, 500,00, sexta e sábado, com foto) e "Mesa VIP" (6, 0,00, todos os dias);
   - sem nenhum dia marcado, aparece a mensagem;
   - desativa a Mesa VIP;
