@@ -9,6 +9,11 @@ export const routes: Routes = [
       import('./features/public-menu/public-menu.page').then((m) => m.PublicMenuPage),
   },
   {
+    path: 'm/:slug/reservar',
+    title: 'Reservar espaço',
+    loadComponent: () => import('./features/reservations/reserve.page').then((m) => m.ReservePage),
+  },
+  {
     path: 'pedido/:publicToken',
     title: 'Pedido',
     loadComponent: () =>

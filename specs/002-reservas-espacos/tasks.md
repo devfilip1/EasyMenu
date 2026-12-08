@@ -294,7 +294,7 @@ código.
     - 409 `space_already_reserved`, `date_not_available` ou `space_unavailable` mostra a mensagem em `role="alert"`, recarrega a lista e a disponibilidade e limpa a data;
     - 400 `invalid_phone`, `party_size_exceeds_capacity` ou `invalid_reservation_date` aparece no erro do campo correspondente;
     - 429 mostra a mensagem de `rate_limited`.
-- [ ] T034 [US2] [IMPL-FRONT] `frontend/src/app/features/reservations/reserve.page.ts` e a rota `/m/:slug/reservar` (depende de: T033). T033 verde.
+- [X] T034 [US2] [IMPL-FRONT] `frontend/src/app/features/reservations/reserve.page.ts` e a rota `/m/:slug/reservar` (depende de: T033). T033 verde.
 - [X] T035 [US2] [TEST-FRONT] `frontend/e2e/us2-reservation.spec.ts` + helpers em `frontend/e2e/support/api.ts` (`createSpace`, `placeReservation`) (depende de: T024). Fica verde com T028, T032 e T034. Fluxo:
   - semear os espaços;
   - abrir `/m/{slug}` anônimo e ver "Reservar espaço";
