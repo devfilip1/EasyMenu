@@ -10,7 +10,11 @@ import type {
   MenuItemRequest,
   PlaceOrderLine,
   PublicOrder,
+  PublicReservation,
   RegisterOwnerRequest,
+  Space,
+  SpaceAvailability,
+  SpaceRequest,
   Station,
 } from '../../src/app/api/generated/models';
 
@@ -242,4 +246,76 @@ export async function createKitchenMember(
   await json<unknown>(response, 'createKitchenMember');
   const session = await login(request, email, password);
   return { ...session, email, password };
+}
+
+/** POST /api/spaces as the owner (002). Active, every day, free and for 10 people by default. */
+export async function createSpace(
+  request: APIRequestContext,
+  owner: Pick<AuthResponse, 'accessToken'>,
+  space: Partial<SpaceRequest> & Pick<SpaceRequest, 'name'>,
+): Promise<Space> {
+  const body: SpaceRequest = {
+    description: null,
+    capacity: 10,
+    priceCents: 0,
+    weekdays: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
+    isActive: true,
+    ...space,
+  };
+  const response = await request.post(`${API_URL}/api/spaces`, { headers: bearer(owner), data: body });
+  return json<Space>(response, 'createSpace');
+}
+
+/** PUT /api/spaces/{id} as the owner with the full SpaceRequest (e.g. to deactivate). */
+export async function updateSpace(
+  request: APIRequestContext,
+  owner: Pick<AuthResponse, 'accessToken'>,
+  space: Space,
+  changes: Partial<SpaceRequest>,
+): Promise<Space> {
+  const { name, description, capacity, priceCents, weekdays, isActive } = { ...space, ...changes };
+  const response = await request.put(`${API_URL}/api/spaces/${encodeURIComponent(space.id)}`, {
+    headers: bearer(owner),
+    data: { name, description, capacity, priceCents, weekdays, isActive },
+  });
+  return json<Space>(response, 'updateSpace');
+}
+
+/** GET …/spaces/{spaceId}/availability (anonymous): the dates still open for reservation. */
+export async function spaceAvailability(
+  request: APIRequestContext,
+  slug: string,
+  spaceId: string,
+): Promise<SpaceAvailability> {
+  const response = await request.get(
+    `${API_URL}/api/public/establishments/${encodeURIComponent(slug)}/spaces/${encodeURIComponent(spaceId)}/availability`,
+  );
+  return json<SpaceAvailability>(response, 'spaceAvailability');
+}
+
+/** POST /api/public/establishments/{slug}/reservations as a guest (simulated payment). */
+export async function placeReservation(
+  request: APIRequestContext,
+  slug: string,
+  reservation: { spaceId: string; date: string; partySize?: number; customerName?: string; customerPhone?: string },
+): Promise<PublicReservation> {
+  const response = await request.post(
+    `${API_URL}/api/public/establishments/${encodeURIComponent(slug)}/reservations`,
+    {
+      data: {
+        partySize: 2,
+        customerName: 'Cliente E2E',
+        customerPhone: '(11) 98765-4321',
+        ...reservation,
+      },
+    },
+  );
+  return json<PublicReservation>(response, 'placeReservation');
+}
+
+/** "sex., 11/12" for a yyyy-MM-dd date, as the app shows reservation dates (002 T014). */
+export function shortReservationDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const weekday = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'][new Date(y, m - 1, d).getDay()];
+  return `${weekday}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
 }
