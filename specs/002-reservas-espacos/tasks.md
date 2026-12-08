@@ -94,7 +94,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
 
 ### Backend
 
-- [ ] T006 [P] [TEST-BACK] `backend/tests/EasyMenu.UnitTests/Application/BusinessCalendarTests.cs`, com `FakeTimeProvider` e as opções `Reservations:TimeZone=America/Sao_Paulo` e `MaxDaysAhead=60`:
+- [X] T006 [P] [TEST-BACK] `backend/tests/EasyMenu.UnitTests/Application/BusinessCalendarTests.cs`, com `FakeTimeProvider` e as opções `Reservations:TimeZone=America/Sao_Paulo` e `MaxDaysAhead=60`:
   - `Today` em `2026-12-09T02:59:00Z` é `2026-12-08`, e em `03:00:00Z` é `2026-12-09`;
   - `MaxReservationDate = Today + 60`;
   - `IsWithinWindow(d)` é verdadeiro em `Today` e em `Today + 60`, e falso em `Today - 1` e em `Today + 61`;
