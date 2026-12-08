@@ -23,6 +23,10 @@ info:
       Nunca dão 500.
     - Fotos: `photoUrl` é relativo à raiz da API (ex.: `/media/{establishmentId}/{file}.jpg`).
     - Eventos em tempo real (SignalR) estão em `contracts/realtime.md`.
+    - **Feature 002 (reserva de espaços)**: operações com `x-feature: 002-reservas-espacos`, sem
+      tempo real. Datas de reserva são `format: date` (`YYYY-MM-DD`) no fuso de Brasília,
+      calculado no servidor. `x-pending` só é aceito em operações cujo `x-feature` está em
+      andamento (`OpenApiContractTests`).
     - **Rate limiting**: `POST /api/auth/login`, `POST /api/auth/register-owner` e
       `POST /api/public/establishments/{slug}/orders` têm limite por IP (janela fixa, valores em
       `RateLimiting:*` na configuração). Ao exceder, a resposta é **429** `rate_limited`, com o header
@@ -46,6 +50,9 @@ tags:
   - name: Kitchen
   - name: Orders
   - name: Staff
+  - name: Spaces
+  - name: Reservations
+  - name: PublicReservations
 security:
   - bearerAuth: []
 
@@ -730,6 +737,375 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  # ================================================================ 002 — Reserva de espaços
+  # Todas as operações abaixo: x-feature 002-reservas-espacos (research R13 da 002).
+
+  # ---------------------------------------------------------------- Spaces (Owner)
+  /api/spaces:
+    get:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [Spaces]
+      operationId: listSpaces
+      summary: Espaços reserváveis do estabelecimento (ativos e inativos; sem os removidos), por nome.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Space" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [Spaces]
+      operationId: createSpace
+      summary: Cadastra espaço reservável (FR-001, FR-002). A foto vai depois, em /photo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SpaceRequest" }
+      responses:
+        "201":
+          description: Criado.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Space" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/spaces/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [Spaces]
+      operationId: getSpace
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Space" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [Spaces]
+      operationId: updateSpace
+      summary: Atualiza todos os campos (inclusive ativar/desativar). Reservas existentes não mudam (FR-004).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SpaceRequest" }
+      responses:
+        "200":
+          description: Atualizado.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Space" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [Spaces]
+      operationId: deleteSpace
+      summary: Remove o espaço (soft delete). Recusado se houver reserva confirmada de hoje em diante (FR-005).
+      responses:
+        "204": { description: Removido. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`space_has_future_reservations`: desative o espaço ou cancele as reservas antes."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+
+  /api/spaces/{id}/photo:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [Spaces]
+      operationId: uploadSpacePhoto
+      summary: Envia/substitui a foto do espaço (mesmas regras da foto de item; JPEG, PNG ou WebP, máx. 5 MB).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Foto salva.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Space" }
+        "400":
+          description: "`invalid_image_type` ou arquivo ausente (`validation_failed`)."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413":
+          description: "`image_too_large`: arquivo acima de 5 MB ou corpo acima do limite do endpoint."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+    delete:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [Spaces]
+      operationId: deleteSpacePhoto
+      summary: Remove a foto (o espaço passa a exibir a imagem padrão).
+      responses:
+        "204": { description: Removida. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- Reservations (Owner)
+  /api/reservations:
+    get:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [Reservations]
+      operationId: listReservations
+      summary: Agenda de reservas (FR-020), ordenada por data e depois por criação, ambas crescentes.
+      description: |
+        Sem `from`, começa em **hoje** (data do estabelecimento, research R1). `to` é opcional
+        (sem limite superior). `to` antes de `from` dá 400 `validation_failed`. O front agrupa
+        por `date`. O telefone vem completo (só o Dono vê, FR-010b).
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: spaceId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/ReservationStatus" }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, format: int32, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          required: false
+          schema: { type: integer, format: int32, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminReservationPage" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/reservations/{reservationId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ReservationId"
+    put:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [Reservations]
+      operationId: cancelReservation
+      summary: Cancela uma reserva confirmada com motivo obrigatório; estorno simulado e data liberada (FR-021..FR-023a).
+      description: |
+        Ordem das verificações (a primeira que falhar define a resposta):
+        1. corpo ausente ou sem `reason`: 400 `validation_failed` (idem `reason` com mais de 200 caracteres);
+        2. reserva inexistente ou de outro estabelecimento: 404 `not_found`;
+        3. já cancelada: 409 `reservation_already_cancelled`, inclusive o segundo de dois cancelamentos concorrentes;
+        4. `reason` vazio ou só espaços: 400 `cancellation_reason_required`.
+        Não chama o gateway: `refundedCents = priceCents` quando `priceCents > 0`, senão `null`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CancelReservationRequest" }
+      responses:
+        "200":
+          description: Cancelada.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminReservation" }
+        "400":
+          description: "`cancellation_reason_required` ('Informe o motivo do cancelamento') ou `validation_failed`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`reservation_already_cancelled` ('Esta reserva já está cancelada')."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+
+  # ---------------------------------------------------------------- Public spaces & reservations (anônimo)
+  /api/public/establishments/{slug}/spaces:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    get:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [PublicReservations]
+      operationId: getPublicSpaces
+      summary: Espaços ativos para reserva e a janela de datas (FR-006, FR-007, FR-009).
+      description: |
+        Só espaços ativos e não removidos, por nome. Lista vazia significa que o cardápio público
+        não mostra "Reservar espaço" (FR-006). `today` e `maxDate` são calculados no servidor pela
+        data de Brasília (research R1).
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicSpaceList" }
+        "404":
+          description: "`establishment_not_found`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+
+  /api/public/establishments/{slug}/spaces/{spaceId}/availability:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+      - name: spaceId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [PublicReservations]
+      operationId: getSpaceAvailability
+      summary: Datas disponíveis do espaço na janela [today, maxDate] (FR-009). Orientativo; o POST revalida.
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceAvailability" }
+        "404":
+          description: "`establishment_not_found`, ou `not_found` para espaço inexistente, inativo, removido ou de outro estabelecimento."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+
+  /api/public/establishments/{slug}/reservations:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    post:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [PublicReservations]
+      operationId: placeReservation
+      summary: Reserva um espaço para uma data (pagamento simulado; valor definido pelo servidor) (FR-008..FR-015).
+      description: |
+        Só os campos do schema são considerados; valores enviados pelo cliente são ignorados.
+        Ordem das verificações (a primeira que falhar define a resposta):
+        1. schema: 400 `validation_failed` (campo ausente; `partySize < 1`; nome vazio ou acima de 60 caracteres depois do trim);
+        2. telefone: 400 `invalid_phone` (10 ou 11 dígitos depois de descartar espaços, parênteses, hífens e pontos; qualquer outro caractere é inválido);
+        3. slug: 404 `establishment_not_found`;
+        4. espaço inexistente, removido, inativo ou de outro estabelecimento: 409 `space_unavailable`;
+        5. data fora de [hoje, hoje + 60]: 400 `invalid_reservation_date`;
+        6. dia da semana não habilitado: 409 `date_not_available`;
+        7. `partySize` acima da capacidade: 400 `party_size_exceeds_capacity`;
+        8. já existe reserva confirmada do espaço na data, inclusive a segunda de duas confirmações concorrentes: 409 `space_already_reserved`;
+        9. pagamento recusado (nunca com o gateway simulado; valor zero não chama o gateway): 402 `payment_declined`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaceReservationRequest" }
+      responses:
+        "201":
+          description: Reserva confirmada (paga). Use `publicToken` para navegar até `/reserva/{publicToken}`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicReservation" }
+        "400":
+          description: "`validation_failed`, `invalid_phone`, `invalid_reservation_date` ou `party_size_exceeds_capacity`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+        "402":
+          description: "`payment_declined`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+        "404":
+          description: "`establishment_not_found`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+        "409":
+          description: "`space_unavailable`, `date_not_available` ou `space_already_reserved`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/public/reservations/{publicToken}:
+    parameters:
+      - name: publicToken
+        in: path
+        required: true
+        schema: { type: string, minLength: 43, maxLength: 43 }
+    get:
+      x-pending: true
+      x-feature: 002-reservas-espacos
+      tags: [PublicReservations]
+      operationId: getPublicReservation
+      summary: Página da reserva do consumidor (FR-016, FR-017, FR-019). Telefone só mascarado (FR-010b).
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicReservation" }
+        "404":
+          description: "`reservation_not_found`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -753,6 +1129,11 @@ components:
       in: path
       required: true
       schema: { type: string, minLength: 3, maxLength: 50 }
+    ReservationId:
+      name: reservationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
 
   responses:
     ValidationError:
@@ -839,6 +1220,19 @@ components:
         - pickup_code_required
         - invalid_pickup_code
         - order_already_picked_up
+        - invalid_capacity
+        - invalid_weekdays
+        - invalid_space_price
+        - space_has_future_reservations
+        - space_unavailable
+        - date_not_available
+        - invalid_reservation_date
+        - party_size_exceeds_capacity
+        - invalid_phone
+        - space_already_reserved
+        - reservation_not_found
+        - reservation_already_cancelled
+        - cancellation_reason_required
         - rate_limited
         - payload_too_large
 
@@ -1187,3 +1581,139 @@ components:
         name: { type: string, minLength: 1, maxLength: 100 }
         email: { type: string, format: email, maxLength: 254 }
         password: { type: string, minLength: 8, maxLength: 100 }
+    # ================================================================ 002 — Reserva de espaços
+    Weekday:
+      type: string
+      enum: [sunday, monday, tuesday, wednesday, thursday, friday, saturday]
+    ReservationStatus:
+      type: string
+      enum: [confirmed, cancelled]
+      description: "confirmed = paga e válida; cancelled = cancelada pelo Dono (estorno simulado quando o valor > 0)."
+    Space:
+      type: object
+      required: [id, name, capacity, priceCents, isActive, weekdays]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        photoUrl: { type: [string, "null"], description: Relativo à raiz da API; ausente = imagem padrão. }
+        capacity: { type: integer, format: int32 }
+        priceCents: { type: integer, format: int64, description: "0 = sem custo." }
+        isActive: { type: boolean }
+        weekdays:
+          type: array
+          items: { $ref: "#/components/schemas/Weekday" }
+    SpaceRequest:
+      type: object
+      required: [name, capacity, priceCents, isActive, weekdays]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 500 }
+        capacity: { type: integer, format: int32, minimum: 1, maximum: 500 }
+        priceCents: { type: integer, format: int64, minimum: 0, maximum: 10000000 }
+        isActive: { type: boolean }
+        weekdays:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Weekday" }
+    PublicSpace:
+      type: object
+      required: [id, name, capacity, priceCents, weekdays]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        photoUrl: { type: [string, "null"] }
+        capacity: { type: integer, format: int32 }
+        priceCents: { type: integer, format: int64 }
+        weekdays:
+          type: array
+          items: { $ref: "#/components/schemas/Weekday" }
+    PublicSpaceList:
+      type: object
+      required: [establishment, today, maxDate, spaces]
+      properties:
+        establishment: { $ref: "#/components/schemas/PublicEstablishment" }
+        today: { type: string, format: date, description: Data de hoje no fuso do estabelecimento. }
+        maxDate: { type: string, format: date, description: "today + 60 dias." }
+        spaces:
+          type: array
+          items: { $ref: "#/components/schemas/PublicSpace" }
+    SpaceAvailability:
+      type: object
+      required: [spaceId, from, to, availableDates]
+      properties:
+        spaceId: { type: string, format: uuid }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        availableDates:
+          type: array
+          description: Datas crescentes da janela em dia habilitado e sem reserva confirmada.
+          items: { type: string, format: date }
+    PlaceReservationRequest:
+      type: object
+      required: [spaceId, date, partySize, customerName, customerPhone]
+      properties:
+        spaceId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        partySize: { type: integer, format: int32, minimum: 1, maximum: 500 }
+        customerName: { type: string, minLength: 1, maxLength: 60 }
+        customerPhone:
+          type: string
+          maxLength: 30
+          description: "Telefone brasileiro com DDD, ex.: (11) 98765-4321. Usado só para o estabelecimento contatar o cliente."
+    PublicReservation:
+      type: object
+      required: [publicToken, code, status, date, partySize, customerName, customerPhoneLast4, spaceName, priceCents, createdAt, establishment]
+      properties:
+        publicToken: { type: string }
+        code: { type: string, minLength: 6, maxLength: 6 }
+        status: { $ref: "#/components/schemas/ReservationStatus" }
+        date: { type: string, format: date }
+        partySize: { type: integer, format: int32 }
+        customerName: { type: string }
+        customerPhoneLast4: { type: string, minLength: 4, maxLength: 4, description: "Só os 4 últimos dígitos (FR-010b)." }
+        spaceName: { type: string, description: Snapshot do nome na confirmação. }
+        priceCents: { type: integer, format: int64, description: Snapshot do valor pago. }
+        refundedCents: { type: [integer, "null"], format: int64, description: "Valor estornado (simulado) quando cancelada com valor > 0." }
+        cancellationReason: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        cancelledAt: { type: [string, "null"], format: date-time }
+        establishment: { $ref: "#/components/schemas/PublicEstablishment" }
+    AdminReservation:
+      type: object
+      required: [id, code, status, date, spaceId, spaceName, partySize, customerName, customerPhone, priceCents, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        status: { $ref: "#/components/schemas/ReservationStatus" }
+        date: { type: string, format: date }
+        spaceId: { type: string, format: uuid }
+        spaceName: { type: string, description: Snapshot do nome na confirmação. }
+        partySize: { type: integer, format: int32 }
+        customerName: { type: string }
+        customerPhone: { type: string, description: "Só dígitos (10 ou 11). Visível apenas ao Dono." }
+        priceCents: { type: integer, format: int64 }
+        refundedCents: { type: [integer, "null"], format: int64 }
+        cancellationReason: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        cancelledAt: { type: [string, "null"], format: date-time }
+    AdminReservationPage:
+      type: object
+      required: [items, page, pageSize, totalCount]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminReservation" }
+        page: { type: integer, format: int32 }
+        pageSize: { type: integer, format: int32 }
+        totalCount: { type: integer, format: int32 }
+    CancelReservationRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+          description: "Motivo visível ao consumidor. Vazio ou só espaços dá `cancellation_reason_required`."
