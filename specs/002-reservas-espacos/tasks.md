@@ -104,7 +104,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - `backend/src/EasyMenu.Application/Common/{BusinessCalendar.cs,ReservationOptions.cs}`;
   - registro em `AddApplication`;
   - `Reservations` em `appsettings.json`.
-- [ ] T008 [P] [TEST-BACK] Testes de domínio em `backend/tests/EasyMenu.UnitTests/Domain/Reservations/{SpaceTests.cs,ReservationTests.cs,ReservationCodeTests.cs,BrazilianPhoneTests.cs}`:
+- [X] T008 [P] [TEST-BACK] Testes de domínio em `backend/tests/EasyMenu.UnitTests/Domain/Reservations/{SpaceTests.cs,ReservationTests.cs,ReservationCodeTests.cs,BrazilianPhoneTests.cs}`:
   - **Space**: nome com trim e 1–80 caracteres; descrição com trim (vazio vira `null`, máximo 500); capacidade 1–500 (`invalid_capacity`); preço de 0 a 10.000.000 (`invalid_space_price`, zero aceito); dias vazios dão `invalid_weekdays`; `AcceptsReservationsOn(date)` respeita `IsActive` e o dia da semana; `Delete(now)` grava `DeletedAt`; o mapeamento do bitmask é ida e volta para todos os dias.
   - **Reservation.Confirm**: valida na ordem do data-model (`space_unavailable` para inativo ou removido; `invalid_reservation_date`; `date_not_available`; `party_size_exceeds_capacity`; `invalid_phone`); guarda o snapshot de nome e valor; cria com `Status = confirmed`.
   - **Cancel**: com motivo grava `CancelledAt`, motivo com trim e `RefundedCents = PriceCents` quando `> 0` (e `null` quando zero); motivo vazio ou só espaços dá `cancellation_reason_required`; já cancelada dá `reservation_already_cancelled`.
