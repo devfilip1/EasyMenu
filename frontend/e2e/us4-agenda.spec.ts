@@ -53,9 +53,13 @@ test('the owner browses, filters and cancels reservations, and the date opens ag
   await expect(row(page, second.code)).toBeVisible();
   await expect(row(page, third.code)).toBeVisible();
   const headings = await days.locator('h2, h3').allInnerTexts();
-  const sorted = [...headings];
   expect(headings.length).toBeGreaterThanOrEqual(2);
-  expect(sorted).toEqual(headings); // rendered in the server's ascending order
+  // "sex., 11/12/2026" → "20261211", which must be ascending.
+  const keys = headings.map((h) => {
+    const [, d, m, y] = /(\d{2})\/(\d{2})\/(\d{4})/.exec(h) ?? [];
+    return `${y}${m}${d}`;
+  });
+  expect(keys).toEqual([...keys].sort());
 
   // Filter by space.
   await page.getByLabel(/^espa[çc]o/i).selectOption({ label: 'Mesa VIP' });
