@@ -66,3 +66,15 @@ public sealed partial class ApiDriver
         return id;
     }
 }
+
+/// <summary>Contract <c>SpaceRequest</c>; weekdays as contract strings (<c>sunday</c>…<c>saturday</c>).</summary>
+public sealed record SpaceRequest(
+    string Name,
+    string? Description,
+    int Capacity,
+    long PriceCents,
+    bool IsActive,
+    IReadOnlyList<string> Weekdays);
+
+/// <summary>Contract <c>CancelReservationRequest</c>.</summary>
+public sealed record CancelReservationRequest(string? Reason);

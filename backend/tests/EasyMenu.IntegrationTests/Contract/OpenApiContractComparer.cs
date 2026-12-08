@@ -143,7 +143,7 @@ public static class OpenApiContractComparer
     }
 
     // Also accepts a quoted "true" so a YAML quoting slip cannot hide a pending operation.
-    private static bool IsPending(JsonObject operation) =>
+    public static bool IsPending(JsonObject operation) =>
         operation[PendingExtension] is JsonValue v
         && ((v.TryGetValue<bool>(out var pending) && pending)
             || (v.TryGetValue<string>(out var text) && bool.TryParse(text, out var parsed) && parsed));
