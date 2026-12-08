@@ -12,7 +12,10 @@ import {
   publicMenu,
 } from '../../../testing/public-menu';
 import { getPublicMenu } from '../../api/generated/fn/public-menu/get-public-menu';
+import { getPublicSpaces } from '../../api/generated/fn/public-reservations/get-public-spaces';
 import { PublicMenu } from '../../api/generated/models/public-menu';
+import { PublicSpace } from '../../api/generated/models/public-space';
+import { PublicSpaceList } from '../../api/generated/models/public-space-list';
 import { PLACEHOLDER_ITEM_IMAGE } from '../../shared/media-url.pipe';
 import { OrderHistoryEntry, OrderHistoryStore } from '../../core/storage/order-history.store';
 import { CartStore } from './cart.store';
@@ -20,6 +23,26 @@ import { PublicMenuPage } from './public-menu.page';
 
 const CARD = 'menu-item-card';
 const MENU_URL = apiUrl(getPublicMenu.PATH, { slug: SLUG });
+const SPACES_URL = apiUrl(getPublicSpaces.PATH, { slug: SLUG });
+
+const CAMAROTE_PUBLIC: PublicSpace = {
+  id: 'space-camarote',
+  name: 'Camarote 1',
+  description: null,
+  photoUrl: null,
+  capacity: 12,
+  priceCents: 50000,
+  weekdays: ['friday', 'saturday'],
+};
+
+function publicSpaceList(spaces: PublicSpace[]): PublicSpaceList {
+  return {
+    establishment: { name: 'Bar do Zé', slug: SLUG },
+    today: '2026-12-08',
+    maxDate: '2027-02-06',
+    spaces,
+  };
+}
 
 describe('PublicMenuPage', () => {
   let fixture: ComponentFixture<PublicMenuPage>;
@@ -39,8 +62,15 @@ describe('PublicMenuPage', () => {
     localStorage.clear();
   });
 
-  /** Renders the page for SLUG (route input) and answers the menu request. */
-  async function render(menu: PublicMenu | 'not-found' = publicMenu()): Promise<void> {
+  /**
+   * Renders the page for SLUG (route input) and answers the menu request. The public spaces
+   * request (002 T031) is answered with `spaces` when the page makes it (`match`, so specs
+   * written before it still pass); 'pending' leaves it unanswered.
+   */
+  async function render(
+    menu: PublicMenu | 'not-found' = publicMenu(),
+    spaces: PublicSpace[] | 'error' | 'pending' = [],
+  ): Promise<void> {
     fixture = TestBed.createComponent(PublicMenuPage);
     fixture.componentRef.setInput('slug', SLUG);
     el = fixture.nativeElement;
@@ -49,6 +79,12 @@ describe('PublicMenuPage', () => {
     const req = expectRequest(httpMock, 'GET', MENU_URL);
     if (menu === 'not-found') flushProblem(req, 404, 'establishment_not_found');
     else req.flush(menu);
+    if (spaces !== 'pending') {
+      for (const spacesReq of httpMock.match((r) => r.method === 'GET' && r.url === SPACES_URL)) {
+        if (spaces === 'error') spacesReq.flush('boom', { status: 500, statusText: 'Server Error' });
+        else spacesReq.flush(publicSpaceList(spaces));
+      }
+    }
     await settle(fixture);
   }
 
@@ -192,6 +228,45 @@ describe('PublicMenuPage', () => {
         /acompanhar meu pedido/i.test(textOf(a)),
       );
       expect(links).toEqual([]);
+    });
+  });
+
+  describe('"Reservar espaço" (002 T031)', () => {
+    const reserveLinks = () =>
+      Array.from(el.querySelectorAll('a')).filter((a) => /reservar espa[çc]o/i.test(textOf(a)));
+
+    it('asks getPublicSpaces for this slug and links to /m/{slug}/reservar when there is a space', async () => {
+      await render(publicMenu(), [CAMAROTE_PUBLIC]);
+
+      expect(link(el, /reservar espa[çc]o/i).getAttribute('href')).toBe(`/m/${SLUG}/reservar`);
+    });
+
+    it('hides the link when there is no active space', async () => {
+      await render(publicMenu(), []);
+
+      expect(reserveLinks()).toEqual([]);
+      expect(rows(el, CARD)).toHaveLength(3);
+    });
+
+    it('hides the link when the spaces request fails, without breaking the menu', async () => {
+      await render(publicMenu(), 'error');
+
+      expect(reserveLinks()).toEqual([]);
+      expect(textOf(el.querySelector('h1'))).toBe('Bar do Zé');
+      expect(rows(el, CARD)).toHaveLength(3);
+    });
+
+    it('does not block the menu while the spaces request is pending', async () => {
+      await render(publicMenu(), 'pending');
+
+      expect(rows(el, CARD)).toHaveLength(3);
+      expect(reserveLinks()).toEqual([]);
+
+      const pending = httpMock.match((r) => r.method === 'GET' && r.url === SPACES_URL);
+      expect(pending, 'one getPublicSpaces request').toHaveLength(1);
+      pending[0].flush(publicSpaceList([CAMAROTE_PUBLIC]));
+      await settle(fixture);
+      expect(link(el, /reservar espa[çc]o/i).getAttribute('href')).toBe(`/m/${SLUG}/reservar`);
     });
   });
 });
