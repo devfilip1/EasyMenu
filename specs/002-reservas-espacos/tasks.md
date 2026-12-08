@@ -111,7 +111,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - **ReservationCode.Generate()**: casa com `^[2-9A-HJKMNP-Z]{6}$` em 10.000 amostras.
   - **BrazilianPhone.Normalize**: `"(11) 98765-4321"` vira `"11987654321"`; `"1133334444"` é aceito; 9 e 12 dígitos, letras, `+55…` e `"01987654321"` dão `invalid_phone`; `Last4`.
 - [ ] T009 [IMPL-BACK] `backend/src/EasyMenu.Domain/Reservations/{Space.cs,Weekdays.cs,Reservation.cs,ReservationStatus.cs,ReservationCode.cs,BrazilianPhone.cs}` (depende de: T008). T008 verde.
-- [ ] T010 [TEST-BACK] Persistência em `backend/tests/EasyMenu.IntegrationTests/Persistence/ReservationSchemaTests.cs`, com SQL direto (`ExecuteSqlRawAsync`) e estabelecimentos A e B (depende de: T009):
+- [X] T010 [TEST-BACK] Persistência em `backend/tests/EasyMenu.IntegrationTests/Persistence/ReservationSchemaTests.cs`, com SQL direto (`ExecuteSqlRawAsync`) e estabelecimentos A e B (depende de: T009):
   - uma reserva com `establishment_id` de B apontando para um espaço de A lança 23503 (FK composta);
   - duas reservas `confirmed` do mesmo espaço e data lançam 23505 com `ConstraintName == "ux_reservations_space_date_confirmed"`, e uma `cancelled` + uma `confirmed` na mesma data são aceitas;
   - código repetido no mesmo estabelecimento dá 23505 em `ux_reservations_establishment_code`, e o mesmo código em outro estabelecimento é aceito;
