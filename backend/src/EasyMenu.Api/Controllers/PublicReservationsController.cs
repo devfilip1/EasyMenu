@@ -23,4 +23,10 @@ public sealed class PublicReservationsController(ReservationService reservations
     [EnableRateLimiting(RateLimitingSetup.ReservationPolicy)]
     public async Task<IActionResult> Place(string slug, PlaceReservationRequest request, CancellationToken cancellationToken) =>
         StatusCode(StatusCodes.Status201Created, await reservations.PlaceAsync(slug, request, cancellationToken));
+
+    [HttpGet("api/public/reservations/{publicToken}", Name = "getPublicReservation")]
+    [ProducesResponseType<PublicReservationResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblem>(StatusCodes.Status404NotFound, ApiProblem.MediaType)]
+    public async Task<IActionResult> Get(string publicToken, CancellationToken cancellationToken) =>
+        Ok(await reservations.GetByPublicTokenAsync(publicToken, cancellationToken));
 }

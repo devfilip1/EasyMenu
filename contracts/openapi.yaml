@@ -1076,7 +1076,6 @@ paths:
         required: true
         schema: { type: string, minLength: 43, maxLength: 43 }
     get:
-      x-pending: true
       x-feature: 002-reservas-espacos
       tags: [PublicReservations]
       operationId: getPublicReservation

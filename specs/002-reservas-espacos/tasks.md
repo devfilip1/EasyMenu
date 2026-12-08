@@ -268,7 +268,7 @@ código.
   - token inventado e o `code` usado como token dão 404 `reservation_not_found`.
 
   Operação coberta: `GET /api/public/reservations/{publicToken}`. É usada também pela US3.
-- [ ] T030 [US2] [IMPL-BACK] `GET` em `PublicReservationsController` (`IgnoreQueryFilters` por token) (depende de: T028, T029). T029 verde; remover o `x-pending`.
+- [X] T030 [US2] [IMPL-BACK] `GET` em `PublicReservationsController` (`IgnoreQueryFilters` por token) (depende de: T028, T029). T029 verde; remover o `x-pending`.
 
 ### Front
 

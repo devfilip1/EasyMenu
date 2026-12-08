@@ -72,6 +72,21 @@ public sealed class ReservationService(
         return ReservationMappings.ToPublicReservation(reservation, establishment);
     }
 
+    /// <summary>
+    /// The guest's reservation page (FR-014): looked up only by the unguessable public token, with the snapshot of
+    /// the confirmation, so it survives later changes or the removal of the space.
+    /// </summary>
+    public async Task<PublicReservationResponse> GetByPublicTokenAsync(string publicToken, CancellationToken cancellationToken)
+    {
+        var reservation = await db.Reservations.IgnoreQueryFilters().AsNoTracking()
+            .SingleOrDefaultAsync(r => r.PublicToken == publicToken, cancellationToken)
+            ?? throw new NotFoundException(ErrorCodes.ReservationNotFound);
+        var establishment = await db.Establishments.AsNoTracking()
+            .SingleAsync(e => e.Id == reservation.EstablishmentId, cancellationToken);
+
+        return ReservationMappings.ToPublicReservation(reservation, establishment);
+    }
+
     private Task<bool> IsReservedAsync(Guid spaceId, DateOnly date, CancellationToken cancellationToken) =>
         db.Reservations.IgnoreQueryFilters().AnyAsync(
             r => r.SpaceId == spaceId && r.ReservationDate == date && r.Status == ReservationStatus.Confirmed,
