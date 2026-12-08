@@ -2,13 +2,16 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 
 /**
- * FR-039 / SC-008 (T157): the /admin tabs fit the screen from 360 px up, without horizontal
- * scroll (neither on the page nor inside the nav) and with touch-sized targets.
+ * FR-039 / SC-008 (T157; 002 T022: 8 tabs, with Espaços and Reservas): the /admin tabs fit the
+ * screen from 360 px up, without horizontal scroll (neither on the page nor inside the nav) and
+ * with touch-sized targets.
  */
 const MIN_TARGET = 44;
 
 const TABS: { name: RegExp; href?: RegExp }[] = [
   { name: /^card[áa]pio$/i, href: /\/admin\/cardapio$/ },
+  { name: /^espa[çc]os$/i, href: /\/admin\/espacos$/ },
+  { name: /^reservas$/i, href: /\/admin\/reservas$/ },
   { name: /^equipe$/i, href: /\/admin\/equipe$/ },
   { name: /^pedidos$/i, href: /\/admin\/pedidos$/ },
   { name: /^estabelecimento$/i, href: /\/admin\/estabelecimento$/ },
@@ -53,7 +56,7 @@ for (const width of [360, 412, 1280]) {
       expect(['auto', 'scroll']).not.toContain(navBox.overflowX);
     });
 
-    test('all six tabs are fully inside the viewport and at least 44 px tall', async ({ ownerPage: page }) => {
+    test('all eight tabs are fully inside the viewport and at least 44 px tall', async ({ ownerPage: page }) => {
       const viewport = page.viewportSize()!;
       const problems: string[] = [];
       for (const { name } of TABS) {
