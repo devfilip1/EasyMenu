@@ -134,7 +134,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - o limite é de 10 entradas no total;
   - entrada `reservation` com campo faltando ou do tipo errado é descartada na leitura;
   - a chave continua `easymenu.orders`.
-- [ ] T013 [IMPL-FRONT] `frontend/src/app/core/storage/order-history.store.ts` (depende de: T012). T012 e as specs existentes que usam o store verdes.
+- [X] T013 [IMPL-FRONT] `frontend/src/app/core/storage/order-history.store.ts` (depende de: T012). T012 e as specs existentes que usam o store verdes.
 - [X] T014 [P] [TEST-FRONT] `frontend/src/app/shared/reservations/reservation-format.spec.ts`:
   - `formatReservationDate('2026-12-11')` dá `"sex., 11/12/2026"` e `formatReservationDateShort` dá `"sex., 11/12"`, sem deslocar o dia por fuso (a string é tratada como data local);
   - `weekdayLabel('friday')` dá `"Sexta"`, e `weekdaysSummary(['friday','saturday'])` dá `"Sex e Sáb"` (todos os 7 dão `"Todos os dias"`);
