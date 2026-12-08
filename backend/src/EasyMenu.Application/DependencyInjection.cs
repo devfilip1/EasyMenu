@@ -25,6 +25,8 @@ public static class DependencyInjection
         services.AddScoped<KitchenService>();
         services.AddScoped<SpaceService>();
         services.AddScoped<PublicSpaceService>();
+        services.AddScoped<ReservationService>();
+        services.AddSingleton<IReservationCodeGenerator, RandomReservationCodeGenerator>();
         services.AddSingleton<IPickupCodeGenerator, RandomPickupCodeGenerator>();
 
         // Bound to the Reservations section by the host (Program.cs); defaults: America/Sao_Paulo, 60 days.

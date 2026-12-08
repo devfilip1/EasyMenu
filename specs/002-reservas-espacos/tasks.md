@@ -257,7 +257,7 @@ código.
   - **Rate limit**: com `WithRateLimits(2)`, o 3º `POST` dá 429 `rate_limited` com `Retry-After`. Ampliar `EasyMenuApiFactory` com `RateLimiting:Reservation` alto e incluir a política em `WithRateLimits`.
 
   Operação coberta: `POST /api/public/establishments/{slug}/reservations`.
-- [ ] T028 [US2] [IMPL-BACK] Reserva pelo consumidor (depende de: T011, T026, T027). T027 verde; remover o `x-pending` da operação.
+- [X] T028 [US2] [IMPL-BACK] Reserva pelo consumidor (depende de: T011, T026, T027). T027 verde; remover o `x-pending` da operação.
   - `backend/src/EasyMenu.Application/Abstractions/IReservationCodeGenerator.cs`;
   - `backend/src/EasyMenu.Application/Reservations/{ReservationService.cs,RandomReservationCodeGenerator.cs,ReservationMappings.cs}`, com a ordem de validação de research R16, a checagem prévia + índice e o retry de código/token até 5 vezes;
   - `backend/src/EasyMenu.Api/Controllers/PublicReservationsController.cs` (`POST`, `[AllowAnonymous]`, `[EnableRateLimiting("reservation")]`);

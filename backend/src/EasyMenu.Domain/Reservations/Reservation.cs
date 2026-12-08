@@ -111,6 +111,9 @@ public sealed class Reservation : ITenantOwned
             validName, normalizedPhone, space.Name, space.PriceCents, ReservationStatus.Confirmed, paymentTransactionId, now);
     }
 
+    /// <summary>Records the charge of a paid reservation (the reservation id is the payment reference, 002 R7).</summary>
+    public void RecordPayment(string transactionId) => PaymentTransactionId = transactionId;
+
     /// <summary>A new code/token after a uniqueness collision, before the reservation is saved.</summary>
     public void ReassignIdentifiers(string code, string publicToken)
     {

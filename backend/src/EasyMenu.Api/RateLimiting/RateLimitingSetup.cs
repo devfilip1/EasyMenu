@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace EasyMenu.Api.RateLimiting;
 
 /// <summary>
-/// Research R14: fixed-window limits per client IP, configured in <c>RateLimiting:{Auth|Checkout|OrderSubscribe}</c>.
+/// Research R14: fixed-window limits per client IP, configured in <c>RateLimiting:{Auth|Checkout|OrderSubscribe|Reservation}</c>.
 /// A rejected request gets 429 <c>application/problem+json</c> with <c>code=rate_limited</c> and <c>Retry-After</c>.
 /// </summary>
 public static class RateLimitingSetup
@@ -21,6 +21,9 @@ public static class RateLimitingSetup
     /// <summary>Hub order subscriptions (applied by a hub filter, not by the HTTP middleware): partitioned by IP.</summary>
     public const string OrderSubscribePolicy = "order-subscribe";
 
+    /// <summary>Anonymous space reservation (002): partitioned by IP.</summary>
+    public const string ReservationPolicy = "reservation";
+
     public const string RateLimitedCode = "rate_limited";
 
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services)
@@ -32,6 +35,7 @@ public static class RateLimitingSetup
             var auth = ReadWindow(configuration, "Auth");
             var checkout = ReadWindow(configuration, "Checkout");
             var orderSubscribe = ReadWindow(configuration, "OrderSubscribe");
+            var reservation = ReadWindow(configuration, "Reservation");
 
             options.AddPolicy(AuthPolicy, context =>
                 RateLimitPartition.GetFixedWindowLimiter($"{ClientIp(context)}|{EndpointKey(context)}", _ => auth));
@@ -39,9 +43,11 @@ public static class RateLimitingSetup
                 RateLimitPartition.GetFixedWindowLimiter(ClientIp(context), _ => checkout));
             options.AddPolicy(OrderSubscribePolicy, context =>
                 RateLimitPartition.GetFixedWindowLimiter(ClientIp(context), _ => orderSubscribe));
+            options.AddPolicy(ReservationPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(ClientIp(context), _ => reservation));
 
             // Fixed-window leases carry RetryAfter; the longest window is only a fallback.
-            var fallbackRetryAfter = new[] { auth.Window, checkout.Window, orderSubscribe.Window }.Max();
+            var fallbackRetryAfter = new[] { auth.Window, checkout.Window, orderSubscribe.Window, reservation.Window }.Max();
             options.OnRejected = (context, cancellationToken) =>
                 WriteRejectionAsync(context, fallbackRetryAfter, cancellationToken);
         });
