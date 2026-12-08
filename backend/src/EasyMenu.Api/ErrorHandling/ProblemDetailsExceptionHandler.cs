@@ -49,6 +49,8 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
         _ when code.EndsWith("_not_found", StringComparison.Ordinal) => StatusCodes.Status404NotFound,
         "category_not_empty" or "items_unavailable" or "invalid_status_transition" or "order_not_ready"
             or ErrorCodes.OrderAlreadyPickedUp
+            or ErrorCodes.SpaceHasFutureReservations or ErrorCodes.SpaceUnavailable or ErrorCodes.DateNotAvailable
+            or ErrorCodes.SpaceAlreadyReserved or ErrorCodes.ReservationAlreadyCancelled
             => StatusCodes.Status409Conflict,
         _ when code.EndsWith("_taken", StringComparison.Ordinal) => StatusCodes.Status409Conflict,
         "image_too_large" or PayloadTooLargeCodeAttribute.DefaultCode => StatusCodes.Status413PayloadTooLarge,

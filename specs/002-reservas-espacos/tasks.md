@@ -83,7 +83,7 @@ as operações implementadas), e só esses dois pares restauram tudo (research R
   - 400: `invalid_capacity`, `invalid_weekdays`, `invalid_space_price`, `invalid_reservation_date`, `party_size_exceeds_capacity`, `invalid_phone`, `cancellation_reason_required`;
   - 404: `reservation_not_found`;
   - 409: `space_has_future_reservations`, `space_unavailable`, `date_not_available`, `space_already_reserved`, `reservation_already_cancelled`.
-- [ ] T004 [IMPL-BACK] Os 13 códigos em `backend/src/EasyMenu.Application/Common/ErrorCodes.cs` (e, portanto, no enum de `code` do OpenAPI gerado) e o mapeamento de status em `backend/src/EasyMenu.Api/ErrorHandling/ProblemDetailsExceptionHandler.cs` (depende de: T003). T003 e `OpenApiContractTests.Exposed_api_conforms_to_the_contract` verdes, com a suíte inteira verde.
+- [X] T004 [IMPL-BACK] Os 13 códigos em `backend/src/EasyMenu.Application/Common/ErrorCodes.cs` (e, portanto, no enum de `code` do OpenAPI gerado) e o mapeamento de status em `backend/src/EasyMenu.Api/ErrorHandling/ProblemDetailsExceptionHandler.cs` (depende de: T003). T003 e `OpenApiContractTests.Exposed_api_conforms_to_the_contract` verdes, com a suíte inteira verde.
 - [X] T005 [TEST-BACK] Regra `x-feature`/`FeaturesInProgress` no teste de pendências do contrato, feita **antes** do commit do contrato: `backend/tests/EasyMenu.IntegrationTests/Contract/OpenApiContractTests.cs` (`Contract_has_no_pending_operations_outside_features_in_progress`), mais 9 testes do comparador. Commit `b3c3e52`.
 
 **Checkpoint**: suíte back e front verdes com o contrato da 002 (só com `x-pending` permitidos).
