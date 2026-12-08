@@ -349,7 +349,7 @@ do aparelho.
 
 **Independent Test**: E2E T045.
 
-- [ ] T041 [P] [US4] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/Reservations/ReservationsAdminEndpointsTests.cs` (depende de: T027):
+- [X] T041 [P] [US4] [TEST-BACK] `backend/tests/EasyMenu.IntegrationTests/Reservations/ReservationsAdminEndpointsTests.cs` (depende de: T027):
   - **Agenda** `GET /api/reservations`:
     - sem `from`, começa em hoje (`Factory.Clock`) e esconde as passadas;
     - ordem por `date` e `createdAt` crescentes;

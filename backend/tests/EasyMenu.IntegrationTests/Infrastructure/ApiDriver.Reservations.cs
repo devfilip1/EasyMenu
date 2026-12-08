@@ -70,6 +70,25 @@ public sealed partial class ApiDriver
         return await db.Database.SqlQueryRaw<int>("""SELECT count(*)::int AS "Value" FROM reservations""").SingleAsync();
     }
 
+    // ------------------------------------------------------------------ reservations (owner)
+
+    /// <summary><c>GET /api/reservations{query}</c> (raw response).</summary>
+    public Task<HttpResponseMessage> GetReservationsResponseAsync(string? token, string query = "") =>
+        CreateClient(token).GetAsync($"/api/reservations{query}");
+
+    /// <summary>Owner agenda (fails the test if not 2xx).</summary>
+    public async Task<AdminReservationPageDto> ListReservationsAsync(string ownerToken, string query = "") =>
+        await ReadSuccessAsync<AdminReservationPageDto>(await GetReservationsResponseAsync(ownerToken, query), "list reservations");
+
+    /// <summary><c>PUT /api/reservations/{id}/cancel</c> with <c>{ reason }</c> (raw response).</summary>
+    public Task<HttpResponseMessage> PutCancelReservationAsync(string? token, Guid reservationId, string? reason) =>
+        PutCancelReservationRawAsync(token, reservationId,
+            System.Net.Http.Json.JsonContent.Create(new CancelReservationRequest(reason), options: Json));
+
+    /// <summary><c>PUT /api/reservations/{id}/cancel</c> with an arbitrary body (raw response).</summary>
+    public Task<HttpResponseMessage> PutCancelReservationRawAsync(string? token, Guid reservationId, HttpContent? content) =>
+        CreateClient(token).PutAsync($"/api/reservations/{reservationId}/cancel", content);
+
     // ------------------------------------------------------------------ public (anonymous)
 
     /// <summary><c>GET /api/public/establishments/{slug}/spaces</c> (raw response).</summary>
@@ -228,6 +247,26 @@ public sealed record PublicReservationDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset? CancelledAt,
     PublicEstablishmentDto Establishment);
+
+/// <summary>Contract <c>AdminReservation</c>.</summary>
+public sealed record AdminReservationDto(
+    Guid Id,
+    string Code,
+    string Status,
+    DateOnly Date,
+    Guid SpaceId,
+    string SpaceName,
+    int PartySize,
+    string CustomerName,
+    string CustomerPhone,
+    long PriceCents,
+    long? RefundedCents,
+    string? CancellationReason,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? CancelledAt);
+
+/// <summary>Contract <c>AdminReservationPage</c>.</summary>
+public sealed record AdminReservationPageDto(IReadOnlyList<AdminReservationDto> Items, int Page, int PageSize, int TotalCount);
 
 /// <summary>Contract <c>CancelReservationRequest</c>.</summary>
 public sealed record CancelReservationRequest(string? Reason);
