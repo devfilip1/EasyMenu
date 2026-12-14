@@ -32,7 +32,7 @@ public sealed class ReservationsAdminEndpointsTests(EasyMenuApiFactory factory) 
     /// <summary>Public POST (realistic data: snapshot, phone, createdAt) and the id as the owner sees it.</summary>
     private async Task<AdminReservationDto> ReserveAsync(RegisteredOwner owner, SpaceDto space, DateOnly date, string name = "Maria")
     {
-        var placed = await Api.PlaceReservationAsync(SlugOf(owner), new PlaceReservationRequest(space.Id, date, 4, name, "(11) 98765-4321"));
+        var placed = await Api.PlaceReservationAsync(SlugOf(owner), new PlaceReservationRequest(space.Id, date, ["Ana", "Bia", "Caio"], name, "(11) 98765-4321"));
         var id = await Api.ReservationIdByTokenAsync(placed.PublicToken);
         return (await Api.ListReservationsAsync(owner.Token, $"?from={Iso(date)}&to={Iso(date)}")).Items.Single(r => r.Id == id);
     }
@@ -293,7 +293,7 @@ public sealed class ReservationsAdminEndpointsTests(EasyMenuApiFactory factory) 
         (await Api.PutCancelReservationAsync(owner.Token, reservation.Id, "Chuva")).StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await Api.GetAvailabilityAsync(SlugOf(owner), space.Id)).AvailableDates.Should().Contain(date);
-        (await Api.PostReservationAsync(SlugOf(owner), new PlaceReservationRequest(space.Id, date, 2, "João", "11912345678")))
+        (await Api.PostReservationAsync(SlugOf(owner), new PlaceReservationRequest(space.Id, date, ["Ana"], "João", "11912345678")))
             .StatusCode.Should().Be(HttpStatusCode.Created);
     }
 

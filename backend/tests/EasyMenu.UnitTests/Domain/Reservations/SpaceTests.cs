@@ -41,6 +41,18 @@ public sealed class SpaceTests
         space.Weekdays.Should().BeEquivalentTo(FridayAndSaturday);
         space.CreatedAt.Should().Be(Now);
         space.DeletedAt.Should().BeNull();
+        space.GuestListEnabled.Should().BeTrue("the guest list is on by default");
+    }
+
+    [Fact]
+    public void Guest_list_can_be_disabled_on_create_and_toggled_on_update()
+    {
+        var space = Space.Create(EstablishmentId, "Mesa", null, 4, 0, true, FridayAndSaturday, Now, guestListEnabled: false);
+        space.GuestListEnabled.Should().BeFalse();
+
+        space.Update("Mesa", null, 4, 0, true, FridayAndSaturday, guestListEnabled: true);
+
+        space.GuestListEnabled.Should().BeTrue();
     }
 
     // ------------------------------------------------------------------ name

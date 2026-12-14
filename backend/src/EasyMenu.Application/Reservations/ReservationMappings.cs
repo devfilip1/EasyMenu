@@ -14,8 +14,9 @@ public sealed class PlaceReservationRequest
 
     public required DateOnly Date { get; init; }
 
-    [Range(1, Space.MaxCapacity)]
-    public required int PartySize { get; init; }
+    /// <summary>Guest names without the reserver (party = 1 + guests); each one is checked by the domain.</summary>
+    [MaxLength(Space.MaxCapacity - 1)]
+    public IReadOnlyList<string> Guests { get; init; } = [];
 
     /// <summary>Blank or longer than 60 characters is 400 validation_failed (the domain trims it).</summary>
     [Required]
@@ -38,7 +39,10 @@ public sealed class PublicReservationResponse
 
     public required DateOnly Date { get; init; }
 
-    public required int PartySize { get; init; }
+    /// <summary>Null when the space does not ask for people.</summary>
+    public required int? PartySize { get; init; }
+
+    public required IReadOnlyList<string> Guests { get; init; }
 
     public required string CustomerName { get; init; }
 
@@ -71,6 +75,7 @@ public static class ReservationMappings
         Status = reservation.Status,
         Date = reservation.ReservationDate,
         PartySize = reservation.PartySize,
+        Guests = reservation.Guests,
         CustomerName = reservation.CustomerName,
         CustomerPhoneLast4 = BrazilianPhone.Last4(reservation.CustomerPhone),
         SpaceName = reservation.SpaceNameSnapshot,

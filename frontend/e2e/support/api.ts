@@ -299,13 +299,13 @@ export async function spaceAvailability(
 export async function placeReservation(
   request: APIRequestContext,
   slug: string,
-  reservation: { spaceId: string; date: string; partySize?: number; customerName?: string; customerPhone?: string },
+  reservation: { spaceId: string; date: string; guests?: string[]; customerName?: string; customerPhone?: string },
 ): Promise<PublicReservation> {
   const response = await request.post(
     `${API_URL}/api/public/establishments/${encodeURIComponent(slug)}/reservations`,
     {
       data: {
-        partySize: 2,
+        guests: ['Convidado E2E'],
         customerName: 'Cliente E2E',
         customerPhone: '(11) 98765-4321',
         ...reservation,
@@ -313,6 +313,14 @@ export async function placeReservation(
     },
   );
   return json<PublicReservation>(response, 'placeReservation');
+}
+
+/** Accessible name of a day in the reservation calendar, e.g. "sexta-feira, 11 de dezembro". */
+export function calendarDayLabel(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(y, m - 1, d)),
+  );
 }
 
 /** "sex., 11/12" for a yyyy-MM-dd date, as the app shows reservation dates (002 T014). */

@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   effect,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -23,20 +26,17 @@ import { BrlPipe } from '../../shared/brl.pipe';
 import { FieldErrorComponent } from '../../shared/forms/field-error.component';
 import { fieldErrorId, focusFirstInvalid } from '../../shared/forms/form-a11y';
 import { MediaUrlPipe } from '../../shared/media-url.pipe';
-import {
-  formatReservationDateShort,
-  isPlausiblePhone,
-  phoneDigits,
-} from '../../shared/reservations/reservation-format';
+import { DateCalendarComponent } from '../../shared/reservations/date-calendar.component';
+import { isPlausiblePhone, phoneDigits } from '../../shared/reservations/reservation-format';
 
-type Field = 'date' | 'people' | 'name' | 'phone';
+type Field = 'date' | 'guest' | 'name' | 'phone';
 
 const MAX_NAME = 60;
 
 /** Server codes that belong to one field. */
 const FIELD_CODES: Partial<Record<ErrorCode, Field>> = {
   invalid_reservation_date: 'date',
-  party_size_exceeds_capacity: 'people',
+  party_size_exceeds_capacity: 'guest',
   invalid_phone: 'phone',
 };
 
@@ -50,7 +50,7 @@ const STALE_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
 /** API field names (camelCase, from `validation_failed`) mapped to form fields. */
 const API_FIELDS: Record<string, Field> = {
   date: 'date',
-  partySize: 'people',
+  guests: 'guest',
   customerName: 'name',
   customerPhone: 'phone',
 };
@@ -59,7 +59,14 @@ const API_FIELDS: Record<string, Field> = {
 @Component({
   selector: 'app-reserve-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BrlPipe, FieldErrorComponent, MediaUrlPipe, ReactiveFormsModule, RouterLink],
+  imports: [
+    BrlPipe,
+    DateCalendarComponent,
+    FieldErrorComponent,
+    MediaUrlPipe,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   template: `
     <main class="page stack">
       @if (loadError()) {
@@ -114,42 +121,72 @@ const API_FIELDS: Record<string, Field> = {
 
         @if (selected(); as space) {
           <section class="card stack" aria-labelledby="reserve-form-title">
-            <h2 id="reserve-form-title">Reserva de {{ space.name }}</h2>
+            <h2 #formTitle id="reserve-form-title" tabindex="-1">Reserva de {{ space.name }}</h2>
             <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
               <div class="field">
-                <label for="reserve-date">Data</label>
-                <select
-                  id="reserve-date"
+                <span class="label" id="reserve-date-label">Data</span>
+                <app-date-calendar
                   formControlName="date"
+                  aria-labelledby="reserve-date-label"
                   aria-required="true"
+                  [available]="dates()"
                   [attr.aria-invalid]="!!errorFor('date')"
                   [attr.aria-describedby]="errorId('date')"
-                >
-                  <option value="">Escolha uma data</option>
-                  @for (date of dates(); track date) {
-                    <option [value]="date">{{ shortDate(date) }}</option>
-                  }
-                </select>
+                />
                 @if (datesLoaded() && dates().length === 0) {
                   <span class="hint">Nenhuma data disponível para este espaço.</span>
                 }
                 <app-field-error [id]="errorId('date')" [message]="errorFor('date')" />
               </div>
 
-              <div class="field">
-                <label for="reserve-people">Pessoas</label>
-                <input
-                  id="reserve-people"
-                  type="text"
-                  inputmode="numeric"
-                  formControlName="people"
-                  aria-required="true"
-                  [attr.aria-invalid]="!!errorFor('people')"
-                  [attr.aria-describedby]="'reserve-people-hint ' + errorId('people')"
-                />
-                <span class="hint" id="reserve-people-hint">Até {{ space.capacity }} pessoas.</span>
-                <app-field-error [id]="errorId('people')" [message]="errorFor('people')" />
-              </div>
+              @if (space.guestListEnabled) {
+                <div class="field">
+                  <label for="reserve-guest">Convidados</label>
+                  <div class="guest-entry">
+                    <input
+                      id="reserve-guest"
+                      type="text"
+                      formControlName="guest"
+                      autocomplete="off"
+                      enterkeyhint="enter"
+                      [attr.maxlength]="maxName + 1"
+                      [attr.aria-invalid]="!!errorFor('guest')"
+                      [attr.aria-describedby]="'reserve-guest-hint ' + errorId('guest')"
+                      (keydown.enter)="onGuestEnter($event)"
+                    />
+                    <button
+                      class="btn btn-sm"
+                      type="button"
+                      aria-label="Adicionar convidado"
+                      (click)="addGuest()"
+                    >
+                      Adicionar
+                    </button>
+                  </div>
+                  <span class="hint" id="reserve-guest-hint" aria-live="polite">
+                    Digite o nome e aperte Enter. {{ 1 + guests().length }} de
+                    {{ space.capacity }} pessoas, contando você.
+                  </span>
+                  <app-field-error [id]="errorId('guest')" [message]="errorFor('guest')" />
+                  @if (guests().length > 0) {
+                    <ol class="guests" aria-label="Lista de convidados">
+                      @for (guest of guests(); track $index) {
+                        <li data-testid="guest-name">
+                          <span>{{ guest }}</span>
+                          <button
+                            class="remove"
+                            type="button"
+                            [attr.aria-label]="'Remover ' + guest"
+                            (click)="removeGuest($index)"
+                          >
+                            ×
+                          </button>
+                        </li>
+                      }
+                    </ol>
+                  }
+                </div>
+              }
 
               <div class="field">
                 <label for="reserve-name">Seu nome</label>
@@ -231,6 +268,38 @@ const API_FIELDS: Record<string, Field> = {
     .body p {
       margin: 0 0 0.25rem;
     }
+    .label {
+      font-weight: 600;
+    }
+    .guest-entry {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .guest-entry input {
+      flex: 1;
+      min-width: 0;
+    }
+    .guests {
+      margin: 0.25rem 0 0;
+      padding-left: 1.5rem;
+    }
+    .guests li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.25rem 0;
+      border-bottom: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+    .remove {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      border: none;
+      background: none;
+      font-size: 1.25rem;
+      cursor: pointer;
+    }
   `,
 })
 export class ReservePage {
@@ -238,6 +307,8 @@ export class ReservePage {
   private readonly router = inject(Router);
   private readonly history = inject(OrderHistoryStore);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+  private readonly formTitle = viewChild<ElementRef<HTMLElement>>('formTitle');
 
   /** Route param `:slug` (withComponentInputBinding). */
   readonly slug = input.required<string>();
@@ -245,7 +316,8 @@ export class ReservePage {
   protected readonly maxName = MAX_NAME;
   protected readonly form = inject(NonNullableFormBuilder).group({
     date: ['', [Validators.required]],
-    people: ['', [Validators.required]],
+    /** The guest name being typed; Enter moves it to {@link guests}. */
+    guest: [''],
     name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(MAX_NAME)]],
     phone: ['', [Validators.required]],
   });
@@ -259,6 +331,8 @@ export class ReservePage {
   protected readonly sending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly serverErrors = signal<Partial<Record<Field, string>>>({});
+  protected readonly guests = signal<string[]>([]);
+  private readonly guestError = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -271,22 +345,17 @@ export class ReservePage {
     return fieldErrorId('reserve', field);
   }
 
-  protected shortDate(date: string): string {
-    return formatReservationDateShort(date);
-  }
-
   protected errorFor(field: Field): string | null {
     const server = this.serverErrors()[field];
     if (server) return server;
+    if (field === 'guest' && this.guestError()) return this.guestError();
     if (!this.submitted()) return null;
     const { controls } = this.form;
     switch (field) {
       case 'date':
         return controls.date.invalid ? 'Escolha uma data.' : null;
-      case 'people': {
-        const capacity = this.selected()?.capacity ?? 1;
-        return this.partySize() === null ? `Informe de 1 a ${capacity} pessoas.` : null;
-      }
+      case 'guest':
+        return this.guestError() ?? (this.overCapacity() ? this.capacityMessage() : null);
       case 'name':
         return controls.name.invalid ? `Informe seu nome (até ${MAX_NAME} caracteres).` : null;
       case 'phone':
@@ -299,7 +368,63 @@ export class ReservePage {
     this.form.controls.date.setValue('');
     this.serverErrors.set({});
     this.error.set(null);
+    this.guestError.set(null);
+    // The form renders below the list: bring it into view so the choice visibly does something.
+    afterNextRender(() => this.revealForm(), { injector: this.injector });
     await this.loadAvailability(space);
+  }
+
+  protected onGuestEnter(event: Event): void {
+    event.preventDefault(); // Enter adds the guest; it never submits the form.
+    this.addGuest();
+  }
+
+  /** Moves the typed name to the list. Returns false when the name cannot be added. */
+  protected addGuest(): boolean {
+    const control = this.form.controls.guest;
+    const name = control.value.trim();
+    this.serverErrors.update(({ guest: _, ...rest }) => rest);
+    if (!name) {
+      this.guestError.set(null);
+      return true;
+    }
+    if (name.length > MAX_NAME) {
+      this.guestError.set(`Nome do convidado com até ${MAX_NAME} caracteres.`);
+      return false;
+    }
+    if (1 + this.guests().length >= (this.selected()?.capacity ?? 0)) {
+      this.guestError.set(this.capacityMessage());
+      return false;
+    }
+    this.guests.update((list) => [...list, name]);
+    control.setValue('');
+    this.guestError.set(null);
+    return true;
+  }
+
+  protected removeGuest(index: number): void {
+    this.guests.update((list) => list.filter((_, i) => i !== index));
+    this.guestError.set(null);
+    this.serverErrors.update(({ guest: _, ...rest }) => rest);
+  }
+
+  private guestListOn(): boolean {
+    return this.selected()?.guestListEnabled ?? false;
+  }
+
+  private overCapacity(): boolean {
+    return this.guestListOn() && 1 + this.guests().length > (this.selected()?.capacity ?? 0);
+  }
+
+  private capacityMessage(): string {
+    return `Este espaço comporta até ${this.selected()?.capacity ?? 0} pessoas, contando você.`;
+  }
+
+  private revealForm(): void {
+    const title = this.formTitle()?.nativeElement;
+    if (!title) return;
+    title.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    title.focus({ preventScroll: true });
   }
 
   protected async submit(): Promise<void> {
@@ -308,9 +433,9 @@ export class ReservePage {
     this.submitted.set(true);
     this.error.set(null);
     this.serverErrors.set({});
-    const partySize = this.partySize();
+    const guestOk = !this.guestListOn() || (this.addGuest() && !this.overCapacity());
     const phoneOk = isPlausiblePhone(this.form.controls.phone.value);
-    if (this.form.invalid || partySize === null || !phoneOk) {
+    if (this.form.invalid || !guestOk || !phoneOk) {
       focusFirstInvalid(this.form, this.host, (name) => !!this.errorFor(name as Field));
       return;
     }
@@ -325,7 +450,7 @@ export class ReservePage {
         body: {
           spaceId: space.id,
           date,
-          partySize,
+          guests: this.guestListOn() ? this.guests() : [],
           customerName: name.trim(),
           customerPhone: phoneDigits(phone),
         },
@@ -345,14 +470,6 @@ export class ReservePage {
     } finally {
       this.sending.set(false);
     }
-  }
-
-  private partySize(): number | null {
-    const text = this.form.controls.people.value.trim();
-    if (!/^\d+$/.test(text)) return null;
-    const value = Number(text);
-    const capacity = this.selected()?.capacity ?? 0;
-    return value >= 1 && value <= capacity ? value : null;
   }
 
   private async loadSpaces(slug: string): Promise<void> {

@@ -15,6 +15,7 @@ export const CAMAROTE_PUBLIC: PublicSpace = {
   capacity: 12,
   priceCents: 50000,
   weekdays: ['friday', 'saturday'],
+  guestListEnabled: true,
 };
 
 /** Mesa VIP: up to 6 people, free, every day, no photo. */
@@ -26,6 +27,7 @@ export const MESA_PUBLIC: PublicSpace = {
   capacity: 6,
   priceCents: 0,
   weekdays: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
+  guestListEnabled: true,
 };
 
 export function publicSpaceList(spaces: PublicSpace[] = [CAMAROTE_PUBLIC, MESA_PUBLIC]): PublicSpaceList {
@@ -50,6 +52,7 @@ export function publicReservation(overrides: Partial<PublicReservation> = {}): P
     spaceName: 'Camarote 1',
     date: '2026-12-11',
     partySize: 4,
+    guests: ['Ana', 'Bruno', 'Caio'],
     customerName: 'Maria',
     customerPhoneLast4: '4321',
     priceCents: 50000,
@@ -72,6 +75,7 @@ export function adminReservation(
     spaceName: 'Camarote 1',
     date: '2026-12-11',
     partySize: 4,
+    guests: ['Ana', 'Bruno', 'Caio'],
     customerName: 'Maria',
     customerPhone: '11987654321',
     priceCents: 50000,

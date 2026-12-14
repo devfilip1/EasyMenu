@@ -93,6 +93,7 @@ public sealed class ReservationAdminService(IAppDbContext db, IBusinessCalendar 
         SpaceId = reservation.SpaceId,
         SpaceName = reservation.SpaceNameSnapshot,
         PartySize = reservation.PartySize,
+        Guests = reservation.Guests,
         CustomerName = reservation.CustomerName,
         CustomerPhone = reservation.CustomerPhone,
         PriceCents = reservation.PriceCents,

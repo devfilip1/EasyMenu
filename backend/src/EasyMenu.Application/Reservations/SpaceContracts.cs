@@ -23,6 +23,9 @@ public sealed class SpaceRequest
 
     public required bool IsActive { get; init; }
 
+    /// <summary>Optional in the contract: omitted means on.</summary>
+    public bool GuestListEnabled { get; init; } = true;
+
     /// <summary>At least one day, no repetitions (uniqueness is checked by <see cref="SpaceService"/>).</summary>
     [Required]
     [MinLength(1)]
@@ -45,6 +48,8 @@ public sealed class SpaceResponse
     public required long PriceCents { get; init; }
 
     public required bool IsActive { get; init; }
+
+    public required bool GuestListEnabled { get; init; }
 
     public required IReadOnlyList<DayOfWeek> Weekdays { get; init; }
 }

@@ -265,8 +265,16 @@ motivo e verificar que a data volta a ficar disponível para aquele espaço.
   (inclusive), pela data de Brasília, em dia da semana habilitado para o espaço e com o espaço
   ativo; o sistema MUST indicar ao consumidor quais datas estão disponíveis para o espaço
   escolhido.
-- **FR-010**: O consumidor MUST informar número de pessoas (inteiro de 1 até a capacidade do
-  espaço), nome (obrigatório, até 60 caracteres) e telefone (obrigatório).
+- **FR-010**: O consumidor MUST informar nome (obrigatório, até 60 caracteres) e telefone
+  (obrigatório). Quando o espaço pede lista de convidados (padrão), MUST informar o nome de cada
+  convidado (até 60 caracteres), um por vez, e o número de pessoas é quem reserva + convidados,
+  até a capacidade do espaço. Sem lista, a reserva não registra pessoas. *(Ajuste do cliente,
+  2026-12-13: substituiu o campo numérico "Pessoas".)*
+- **FR-010c**: O Dono MUST poder ligar ou desligar, por espaço, o pedido da lista de convidados
+  (ligado por padrão). A lista MUST aparecer para o Dono na agenda e para o consumidor na página
+  da reserva.
+- **FR-009a**: A data MUST ser escolhida num calendário de mês em que só os dias disponíveis podem
+  ser escolhidos. *(Ajuste do cliente, 2026-12-13: substituiu a lista de datas.)*
 - **FR-010a**: O telefone MUST ser um número brasileiro com DDD, com 10 ou 11 dígitos depois de
   descartar pontuação e espaços; o formulário MUST informar que o telefone serve apenas para o
   estabelecimento contatar o cliente sobre a reserva.

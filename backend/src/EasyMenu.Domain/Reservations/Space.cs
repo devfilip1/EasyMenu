@@ -44,6 +44,9 @@ public sealed class Space : ITenantOwned
 
     public bool IsActive { get; private set; }
 
+    /// <summary>Whether the reservation asks for the guest names (party = reserver + guests). On by default.</summary>
+    public bool GuestListEnabled { get; private set; } = true;
+
     /// <summary>Enabled weekdays, stored as a bitmask (<see cref="Reservations.Weekdays"/>).</summary>
     public IReadOnlySet<DayOfWeek> Weekdays => Reservations.Weekdays.FromMask(WeekdaysMask);
 
@@ -63,9 +66,10 @@ public sealed class Space : ITenantOwned
         long priceCents,
         bool isActive,
         IReadOnlyCollection<DayOfWeek> weekdays,
-        DateTimeOffset now) =>
+        DateTimeOffset now,
+        bool guestListEnabled = true) =>
         new(Guid.CreateVersion7(), establishmentId, ValidName(name), ValidDescription(description), ValidCapacity(capacity),
-            ValidPrice(priceCents), isActive, ValidWeekdays(weekdays), now);
+            ValidPrice(priceCents), isActive, ValidWeekdays(weekdays), now) { GuestListEnabled = guestListEnabled };
 
     /// <summary>Replaces every editable field, re-applying all invariants.</summary>
     public void Update(
@@ -74,7 +78,8 @@ public sealed class Space : ITenantOwned
         int capacity,
         long priceCents,
         bool isActive,
-        IReadOnlyCollection<DayOfWeek> weekdays)
+        IReadOnlyCollection<DayOfWeek> weekdays,
+        bool guestListEnabled = true)
     {
         // Validate everything before changing anything.
         var validName = ValidName(name);
@@ -89,6 +94,7 @@ public sealed class Space : ITenantOwned
         PriceCents = validPrice;
         IsActive = isActive;
         WeekdaysMask = validWeekdays;
+        GuestListEnabled = guestListEnabled;
     }
 
     /// <summary><c>IsActive</c>, not deleted, and <paramref name="date"/>'s weekday enabled.</summary>

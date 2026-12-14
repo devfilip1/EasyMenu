@@ -36,6 +36,8 @@ public sealed class PublicSpaceResponse
 
     public required long PriceCents { get; init; }
 
+    public required bool GuestListEnabled { get; init; }
+
     public required IReadOnlyList<DayOfWeek> Weekdays { get; init; }
 }
 
@@ -115,6 +117,7 @@ public sealed class PublicSpaceService(IAppDbContext db, IBusinessCalendar calen
         PhotoUrl = space.PhotoPath is null ? null : MenuItemService.MediaPathPrefix + space.PhotoPath,
         Capacity = space.Capacity,
         PriceCents = space.PriceCents,
+        GuestListEnabled = space.GuestListEnabled,
         Weekdays = space.Weekdays.Order().ToList(),
     };
 }

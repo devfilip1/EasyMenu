@@ -44,7 +44,7 @@ public sealed class ReservationService(
 
         // 4-7 and name/phone: the domain, with the price of the space now (snapshot).
         var reservation = Reservation.Confirm(space, request.Date, calendar.Today, calendar.MaxReservationDate,
-            request.PartySize, request.CustomerName, request.CustomerPhone, codes.Generate(), PublicToken.Generate(),
+            request.Guests, request.CustomerName, request.CustomerPhone, codes.Generate(), PublicToken.Generate(),
             paymentTransactionId: null, timeProvider.GetUtcNowForStorage());
 
         // 8. already reserved: checked before charging; the partial unique index settles races (409 as well).

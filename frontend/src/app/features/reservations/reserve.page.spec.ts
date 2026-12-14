@@ -6,10 +6,8 @@ import {
   alertText,
   button,
   byLabel,
-  chooseOption,
   describedErrorText,
   expectFieldError,
-  firstInvalidControl,
   isRequired,
   rowWith,
   rows,
@@ -85,8 +83,21 @@ describe('ReservePage (002 T033)', () => {
   }
 
   const option = (name: string) => rowWith(el, SPACE, name);
-  const dateSelect = () => byLabel<HTMLSelectElement>(el, /^data/i);
-  const people = () => byLabel(el, /pessoas/i);
+  const calendar = () => {
+    const found = el.querySelector<HTMLElement>('app-date-calendar');
+    if (!found) throw new Error('No date calendar');
+    return found;
+  };
+  /** Day buttons of the calendar that can be picked, by accessible name. */
+  const enabledDays = () =>
+    Array.from(calendar().querySelectorAll<HTMLButtonElement>('button[data-day]'))
+      .filter((b) => !b.disabled)
+      .map((b) => b.getAttribute('aria-label'));
+  const day = (label: RegExp) => button(calendar(), label);
+  const pressedDays = () => Array.from(calendar().querySelectorAll('button[data-day][aria-pressed="true"]'));
+  const monthTitle = () => textOf(calendar().querySelector('[data-testid="calendar-month"]'));
+  const guestInput = () => byLabel(el, /convidados/i);
+  const guestNames = () => Array.from(el.querySelectorAll('[data-testid="guest-name"]')).map((li) => textOf(li));
   const customerName = () => byLabel(el, /^(seu )?nome/i);
   const phone = () => byLabel(el, /telefone/i);
   const confirm = () => button(el, /confirmar reserva/i);
@@ -100,9 +111,19 @@ describe('ReservePage (002 T033)', () => {
     await settle(fixture);
   }
 
-  async function fillForm(values: { date?: RegExp; people?: string; name?: string; phone?: string } = {}): Promise<void> {
-    chooseOption(dateSelect(), values.date ?? /^sex\., 11\/12$/);
-    typeInto(people(), values.people ?? '4');
+  /** Types a guest name and presses Enter. */
+  async function addGuest(name: string): Promise<void> {
+    typeInto(guestInput(), name);
+    guestInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await settle(fixture);
+  }
+
+  async function fillForm(
+    values: { day?: RegExp; guests?: string[]; name?: string; phone?: string } = {},
+  ): Promise<void> {
+    day(values.day ?? /11 de dezembro/).click();
+    await settle(fixture);
+    for (const guest of values.guests ?? ['Ana', 'Bruno', 'Caio']) await addGuest(guest);
     typeInto(customerName(), values.name ?? 'Maria');
     typeInto(phone(), values.phone ?? '(11) 98765-4321');
     await settle(fixture);
@@ -154,14 +175,47 @@ describe('ReservePage (002 T033)', () => {
     });
   });
 
-  describe('space and date', () => {
-    it('choosing a space loads its availability into the "Data" select', async () => {
+
+  describe('space and date (calendar)', () => {
+    it('choosing a space shows a month calendar where only the available days can be picked', async () => {
       await render();
 
       await choose('Camarote 1', CAMAROTE_DATES);
 
-      const texts = Array.from(dateSelect().options).map((o) => textOf(o)).filter((t) => /\d/.test(t));
-      expect(texts).toEqual(['sex., 11/12', 'sáb., 12/12', 'sex., 18/12']);
+      expect(monthTitle()).toMatch(/dezembro de 2026/i);
+      expect(enabledDays()).toEqual([
+        expect.stringMatching(/sexta-feira, 11 de dezembro/),
+        expect.stringMatching(/sábado, 12 de dezembro/),
+        expect.stringMatching(/sexta-feira, 18 de dezembro/),
+      ]);
+      expect(day(/quinta-feira, 10 de dezembro/).disabled).toBe(true);
+      expect(isRequired(calendar())).toBe(true);
+    });
+
+    it('picking a day marks it as chosen', async () => {
+      await render();
+      await choose('Camarote 1', CAMAROTE_DATES);
+
+      day(/12 de dezembro/).click();
+      await settle(fixture);
+
+      expect(pressedDays()).toEqual([day(/12 de dezembro/)]);
+    });
+
+    it('moves between the months that have available days', async () => {
+      await render();
+      await choose('Camarote 1', ['2026-12-18', '2027-01-08']);
+      const previous = () => button(calendar(), /m[êe]s anterior/i);
+      const next = () => button(calendar(), /pr[óo]ximo m[êe]s/i);
+      expect(previous().disabled).toBe(true);
+
+      next().click();
+      await settle(fixture);
+
+      expect(monthTitle()).toMatch(/janeiro de 2027/i);
+      expect(enabledDays()).toEqual([expect.stringMatching(/8 de janeiro/)]);
+      expect(next().disabled).toBe(true);
+      expect(previous().disabled).toBe(false);
     });
 
     it('a space without available dates shows a message', async () => {
@@ -175,14 +229,109 @@ describe('ReservePage (002 T033)', () => {
     it('switching the space clears the chosen date', async () => {
       await render();
       await choose('Camarote 1', CAMAROTE_DATES);
-      chooseOption(dateSelect(), /^sex\., 11\/12$/);
+      day(/11 de dezembro/).click();
       await settle(fixture);
 
       await choose('Mesa VIP', ['2026-12-09', '2026-12-10']);
 
-      const select = dateSelect();
-      expect(textOf(select.selectedOptions[0] ?? null)).not.toMatch(/\d/);
-      expect(Array.from(select.options).map((o) => textOf(o))).not.toContain('sex., 11/12');
+      expect(pressedDays()).toEqual([]);
+      expect(enabledDays()).not.toContain(expect.stringMatching(/11 de dezembro/));
+    });
+
+    it('choosing a space scrolls to the form and focuses its title (the form sits below the list)', async () => {
+      const scroll = vi.fn();
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { value: scroll, configurable: true, writable: true });
+      await render();
+
+      await choose('Camarote 1', CAMAROTE_DATES);
+
+      const title = Array.from(el.querySelectorAll('h2')).find((h) => /reserva de camarote 1/i.test(textOf(h)));
+      expect(title).toBeDefined();
+      expect(document.activeElement).toBe(title);
+      expect(scroll.mock.contexts).toContain(title);
+    });
+  });
+
+  describe('guest list', () => {
+    beforeEach(async () => {
+      await render();
+      await choose('Mesa VIP', ['2026-12-09']);
+    });
+
+    it('Enter adds the typed name to the list below, clears the field and does not submit', async () => {
+      await addGuest('  Ana  ');
+      await addGuest('Bruno');
+
+      expect(guestNames()).toEqual([expect.stringContaining('Ana'), expect.stringContaining('Bruno')]);
+      expect(guestInput().value).toBe('');
+      expectNoRequest(httpMock, 'POST', RESERVE_URL);
+      expect(textOf(el)).toMatch(/3 de 6 pessoas/);
+    });
+
+    it('ignores a blank name', async () => {
+      await addGuest('   ');
+
+      expect(guestNames()).toEqual([]);
+    });
+
+    it('"Adicionar" adds the name too (for keyboards without Enter)', async () => {
+      typeInto(guestInput(), 'Ana');
+      button(el, /^adicionar convidado/i).click();
+      await settle(fixture);
+
+      expect(guestNames()).toEqual([expect.stringContaining('Ana')]);
+    });
+
+    it('removes a guest', async () => {
+      await addGuest('Ana');
+      await addGuest('Bruno');
+
+      button(el, /remover ana/i).click();
+      await settle(fixture);
+
+      expect(guestNames()).toEqual([expect.stringContaining('Bruno')]);
+    });
+
+    it('stops at the capacity, counting whoever reserves', async () => {
+      for (const guest of ['A', 'B', 'C', 'D', 'E']) await addGuest(guest);
+      const baseline = snapshotDescribedBy(guestInput());
+
+      await addGuest('F');
+
+      expect(guestNames()).toHaveLength(5);
+      expectFieldError(guestInput(), undefined, baseline);
+      expect(textOf(el)).toMatch(/até 6 pessoas/i);
+    });
+
+    it('rejects a name with more than 60 characters', async () => {
+      const baseline = snapshotDescribedBy(guestInput());
+
+      await addGuest('x'.repeat(61));
+
+      expect(guestNames()).toEqual([]);
+      expectFieldError(guestInput(), undefined, baseline);
+    });
+
+    it('is hidden when the space does not ask for people, and no guests are sent', async () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: provideApiTesting() });
+      httpMock = TestBed.inject(HttpTestingController);
+      router = TestBed.inject(Router);
+      vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      await render(publicSpaceList([{ ...MESA_PUBLIC, guestListEnabled: false }]));
+      await choose('Mesa VIP', ['2026-12-09']);
+
+      expect(el.querySelector('#reserve-guest')).toBeNull();
+      expect(textOf(el)).not.toMatch(/convidados/i);
+
+      day(/9 de dezembro/).click();
+      typeInto(customerName(), 'Maria');
+      typeInto(phone(), '11987654321');
+      await settle(fixture);
+      const req = await submit();
+      expect((req.request.body as Record<string, unknown>)['guests']).toEqual([]);
+      req.flush(publicReservation({ partySize: null, guests: [] }), { status: 201, statusText: 'Created' });
+      await settle(fixture);
     });
   });
 
@@ -192,10 +341,11 @@ describe('ReservePage (002 T033)', () => {
       await choose('Camarote 1', CAMAROTE_DATES);
     });
 
-    it('marks date, people, name and phone as required and the form as novalidate', () => {
-      for (const control of [dateSelect(), people(), customerName(), phone()]) {
+    it('marks date, name and phone as required and the form as novalidate', () => {
+      for (const control of [calendar(), customerName(), phone()]) {
         expect(isRequired(control), control.outerHTML.slice(0, 60)).toBe(true);
       }
+      expect(isRequired(guestInput())).toBe(false);
       expect(el.querySelector('form')?.hasAttribute('novalidate')).toBe(true);
     });
 
@@ -203,8 +353,8 @@ describe('ReservePage (002 T033)', () => {
       expect(describedErrorText(phone())).toContain(PHONE_HINT);
     });
 
-    it('an empty submit links each field to its error and focuses the first one', async () => {
-      const controls = [dateSelect(), people(), customerName(), phone()];
+    it('an empty submit links each field to its error and focuses the calendar', async () => {
+      const controls = [calendar(), customerName(), phone()];
       const baselines = controls.map((c) => snapshotDescribedBy(c));
 
       confirm().click();
@@ -212,12 +362,10 @@ describe('ReservePage (002 T033)', () => {
 
       expectNoRequest(httpMock, 'POST', RESERVE_URL);
       controls.forEach((c, i) => expectFieldError(c, undefined, baselines[i]));
-      expect(document.activeElement).toBe(firstInvalidControl(el));
+      expect(calendar().contains(document.activeElement)).toBe(true);
     });
 
     it.each([
-      ['people above the capacity', { people: '13' }, () => people()],
-      ['zero people', { people: '0' }, () => people()],
       ['a name with more than 60 characters', { name: 'x'.repeat(61) }, () => customerName()],
       ['a blank name', { name: '   ' }, () => customerName()],
       ['an implausible phone', { phone: '1234' }, () => phone()],
@@ -241,13 +389,29 @@ describe('ReservePage (002 T033)', () => {
       await fillForm();
     });
 
-    it('sends only spaceId, date, partySize, customerName and customerPhone', async () => {
+    it('sends only spaceId, date, guests, customerName and customerPhone', async () => {
       const req = await submit();
 
       const body = req.request.body as Record<string, unknown>;
-      expect(Object.keys(body).sort()).toEqual(['customerName', 'customerPhone', 'date', 'partySize', 'spaceId']);
-      expect(body).toMatchObject({ spaceId: CAMAROTE_PUBLIC.id, date: '2026-12-11', partySize: 4, customerName: 'Maria' });
+      expect(Object.keys(body).sort()).toEqual(['customerName', 'customerPhone', 'date', 'guests', 'spaceId']);
+      expect(body).toMatchObject({
+        spaceId: CAMAROTE_PUBLIC.id,
+        date: '2026-12-11',
+        guests: ['Ana', 'Bruno', 'Caio'],
+        customerName: 'Maria',
+      });
       expect(['(11) 98765-4321', '11987654321']).toContain(body['customerPhone']);
+      req.flush(publicReservation(), { status: 201, statusText: 'Created' });
+      await settle(fixture);
+    });
+
+    it('a name still typed in the guest field joins the list on submit', async () => {
+      typeInto(guestInput(), 'Davi');
+      await settle(fixture);
+
+      const req = await submit();
+
+      expect((req.request.body as Record<string, unknown>)['guests']).toEqual(['Ana', 'Bruno', 'Caio', 'Davi']);
       req.flush(publicReservation(), { status: 201, statusText: 'Created' });
       await settle(fixture);
     });
@@ -298,17 +462,16 @@ describe('ReservePage (002 T033)', () => {
         );
         await settle(fixture);
 
-        const select = dateSelect();
-        expect(textOf(select.selectedOptions[0] ?? null)).not.toMatch(/\d/);
-        expect(Array.from(select.options).map((o) => textOf(o))).not.toContain('sex., 11/12');
+        expect(pressedDays()).toEqual([]);
+        expect(enabledDays()).not.toContain(expect.stringMatching(/11 de dezembro/));
         expect(router.navigateByUrl).not.toHaveBeenCalled();
       },
     );
 
     it.each<[ErrorCode, () => HTMLElement]>([
       ['invalid_phone', () => phone()],
-      ['party_size_exceeds_capacity', () => people()],
-      ['invalid_reservation_date', () => dateSelect()],
+      ['party_size_exceeds_capacity', () => guestInput()],
+      ['invalid_reservation_date', () => calendar()],
     ])('400 %s is the error of its field', async (code, control) => {
       const req = await submit();
       flushProblem(req, 400, code);

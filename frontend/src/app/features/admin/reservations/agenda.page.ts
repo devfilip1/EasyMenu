@@ -105,11 +105,23 @@ interface AgendaDay {
                     <span>{{ r.spaceName }}</span>
                   </div>
                   <p class="line">
-                    {{ r.partySize }} {{ r.partySize === 1 ? 'pessoa' : 'pessoas' }} ·
+                    @if (r.partySize !== null) {
+                      {{ r.partySize }} {{ r.partySize === 1 ? 'pessoa' : 'pessoas' }} ·
+                    }
                     {{ r.customerName }} ·
                     <a [href]="'tel:' + r.customerPhone">{{ r.customerPhone }}</a> ·
                     {{ r.priceCents > 0 ? (r.priceCents | brl) : 'Sem custo' }}
                   </p>
+                  @if (r.guests.length > 0) {
+                    <details class="guests">
+                      <summary>Convidados ({{ r.guests.length }})</summary>
+                      <ol>
+                        @for (guest of r.guests; track $index) {
+                          <li>{{ guest }}</li>
+                        }
+                      </ol>
+                    </details>
+                  }
                   <p class="line status" [attr.data-status]="r.status">
                     @if (r.status === 'cancelled') {
                       @if (r.refundedCents) {
@@ -176,6 +188,16 @@ interface AgendaDay {
     }
   `,
   styles: `
+    .guests {
+      margin: 0.25rem 0;
+    }
+    .guests ol {
+      margin: 0.25rem 0 0;
+      padding-left: 1.5rem;
+    }
+    .guests summary {
+      cursor: pointer;
+    }
     h1,
     h2 {
       margin: 0;

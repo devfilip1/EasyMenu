@@ -195,7 +195,8 @@ public sealed record SpaceRequest(
     int Capacity,
     long PriceCents,
     bool IsActive,
-    IReadOnlyList<string> Weekdays);
+    IReadOnlyList<string> Weekdays,
+    bool GuestListEnabled = true);
 
 /// <summary>Contract <c>Space</c>.</summary>
 public sealed record SpaceDto(
@@ -206,7 +207,8 @@ public sealed record SpaceDto(
     int Capacity,
     long PriceCents,
     bool IsActive,
-    IReadOnlyList<string> Weekdays);
+    IReadOnlyList<string> Weekdays,
+    bool GuestListEnabled = true);
 
 /// <summary>Contract <c>PublicSpace</c>.</summary>
 public sealed record PublicSpaceDto(
@@ -216,7 +218,8 @@ public sealed record PublicSpaceDto(
     string? PhotoUrl,
     int Capacity,
     long PriceCents,
-    IReadOnlyList<string> Weekdays);
+    IReadOnlyList<string> Weekdays,
+    bool GuestListEnabled = true);
 
 /// <summary>Contract <c>PublicSpaceList</c>.</summary>
 public sealed record PublicSpaceListDto(
@@ -229,7 +232,8 @@ public sealed record PublicSpaceListDto(
 public sealed record SpaceAvailabilityDto(Guid SpaceId, DateOnly From, DateOnly To, IReadOnlyList<DateOnly> AvailableDates);
 
 /// <summary>Contract <c>PlaceReservationRequest</c>.</summary>
-public sealed record PlaceReservationRequest(Guid SpaceId, DateOnly Date, int PartySize, string CustomerName, string CustomerPhone);
+public sealed record PlaceReservationRequest(
+    Guid SpaceId, DateOnly Date, IReadOnlyList<string> Guests, string CustomerName, string CustomerPhone);
 
 /// <summary>Contract <c>PublicReservation</c>.</summary>
 public sealed record PublicReservationDto(
@@ -237,7 +241,8 @@ public sealed record PublicReservationDto(
     string Code,
     string Status,
     DateOnly Date,
-    int PartySize,
+    int? PartySize,
+    IReadOnlyList<string> Guests,
     string CustomerName,
     string CustomerPhoneLast4,
     string SpaceName,
@@ -256,7 +261,8 @@ public sealed record AdminReservationDto(
     DateOnly Date,
     Guid SpaceId,
     string SpaceName,
-    int PartySize,
+    int? PartySize,
+    IReadOnlyList<string> Guests,
     string CustomerName,
     string CustomerPhone,
     long PriceCents,

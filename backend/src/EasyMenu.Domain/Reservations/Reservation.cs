@@ -9,7 +9,7 @@ public sealed class Reservation : ITenantOwned
     public const int CancellationReasonMaxLength = 200;
 
     private Reservation(Guid id, Guid establishmentId, Guid spaceId, string publicToken, string code, DateOnly reservationDate,
-        int partySize, string customerName, string customerPhone, string spaceNameSnapshot, long priceCents,
+        int? partySize, List<string> guests, string customerName, string customerPhone, string spaceNameSnapshot, long priceCents,
         ReservationStatus status, string? paymentTransactionId, DateTimeOffset createdAt)
     {
         Id = id;
@@ -19,6 +19,7 @@ public sealed class Reservation : ITenantOwned
         Code = code;
         ReservationDate = reservationDate;
         PartySize = partySize;
+        Guests = guests;
         CustomerName = customerName;
         CustomerPhone = customerPhone;
         SpaceNameSnapshot = spaceNameSnapshot;
@@ -40,7 +41,11 @@ public sealed class Reservation : ITenantOwned
 
     public DateOnly ReservationDate { get; private set; }
 
-    public int PartySize { get; private set; }
+    /// <summary>Reserver plus guests; null when the space does not ask for people (<see cref="Space.GuestListEnabled"/>).</summary>
+    public int? PartySize { get; private set; }
+
+    /// <summary>Guest names, trimmed, without the reserver; empty when the space does not ask for them.</summary>
+    public List<string> Guests { get; private set; }
 
     public string CustomerName { get; private set; }
 
@@ -69,14 +74,15 @@ public sealed class Reservation : ITenantOwned
 
     /// <summary>
     /// Validates in this order: space_unavailable → invalid_reservation_date → date_not_available →
-    /// party_size_exceeds_capacity → customer name / invalid_phone; snapshots the space name and price.
+    /// party_size_exceeds_capacity (reserver + guests) → guest names → customer name / invalid_phone; snapshots the
+    /// space name and price. A space without guest list takes no guests and keeps no party size.
     /// </summary>
     public static Reservation Confirm(
         Space space,
         DateOnly date,
         DateOnly today,
         DateOnly maxDate,
-        int partySize,
+        IReadOnlyList<string> guests,
         string customerName,
         string phone,
         string code,
@@ -99,16 +105,27 @@ public sealed class Reservation : ITenantOwned
             throw new DomainException("date_not_available");
         }
 
-        if (partySize < 1 || partySize > space.Capacity)
+        int? partySize = null;
+        if (space.GuestListEnabled)
         {
-            throw new DomainException("party_size_exceeds_capacity");
+            partySize = 1 + guests.Count;
+            if (partySize > space.Capacity)
+            {
+                throw new DomainException("party_size_exceeds_capacity");
+            }
         }
+        else if (guests.Count > 0)
+        {
+            throw new DomainException("validation_failed");
+        }
+
+        var validGuests = guests.Select(ValidPersonName).ToList();
 
         var validName = ValidCustomerName(customerName);
         var normalizedPhone = BrazilianPhone.Normalize(phone);
 
         return new Reservation(Guid.CreateVersion7(), space.EstablishmentId, space.Id, publicToken, code, date, partySize,
-            validName, normalizedPhone, space.Name, space.PriceCents, ReservationStatus.Confirmed, paymentTransactionId, now);
+            validGuests, validName, normalizedPhone, space.Name, space.PriceCents, ReservationStatus.Confirmed, paymentTransactionId, now);
     }
 
     /// <summary>Records the charge of a paid reservation (the reservation id is the payment reference, 002 R7).</summary>
@@ -146,9 +163,11 @@ public sealed class Reservation : ITenantOwned
         RefundedCents = PriceCents > 0 ? PriceCents : null;
     }
 
-    private static string ValidCustomerName(string customerName)
+    private static string ValidCustomerName(string customerName) => ValidPersonName(customerName);
+
+    private static string ValidPersonName(string name)
     {
-        var trimmed = (customerName ?? string.Empty).Trim();
+        var trimmed = (name ?? string.Empty).Trim();
         return trimmed.Length is >= 1 and <= CustomerNameMaxLength ? trimmed : throw new DomainException("validation_failed");
     }
 }

@@ -67,8 +67,20 @@ import { formatReservationDate, maskedPhone } from '../../shared/reservations/re
             <dd> {{ r.spaceName }} </dd>
             <dt>Data</dt>
             <dd> {{ longDate(r.date) }} </dd>
-            <dt>Pessoas</dt>
-            <dd> {{ r.partySize }} {{ r.partySize === 1 ? 'pessoa' : 'pessoas' }} </dd>
+            @if (r.partySize !== null) {
+              <dt>Pessoas</dt>
+              <dd> {{ r.partySize }} {{ r.partySize === 1 ? 'pessoa' : 'pessoas' }} </dd>
+            }
+            @if (r.guests.length > 0) {
+              <dt>Convidados</dt>
+              <dd>
+                <ol class="guests" aria-label="Lista de convidados">
+                  @for (guest of r.guests; track $index) {
+                    <li>{{ guest }}</li>
+                  }
+                </ol>
+              </dd>
+            }
             <dt>Nome</dt>
             <dd> {{ r.customerName }} </dd>
             <dt>Telefone</dt>
@@ -86,6 +98,10 @@ import { formatReservationDate, maskedPhone } from '../../shared/reservations/re
     </main>
   `,
   styles: `
+    .guests {
+      margin: 0;
+      padding-left: 1.25rem;
+    }
     .code-card {
       text-align: center;
     }

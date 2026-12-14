@@ -183,7 +183,7 @@ public sealed class ReservationSchemaTests(EasyMenuApiFactory factory) : Integra
 
         await using var db = FixedTenantContext.CreateDbContext(Factory.Services, a.EstablishmentId);
         var space = await db.Set<Space>().SingleAsync(s => s.Id == spaceOfA);
-        db.Add(Reservation.Confirm(space, Date, Date, Date, 2, "Maria", "11987654321", "W2X3Y4", new string('t', 43), "fake_tx", DateTimeOffset.UtcNow));
+        db.Add(Reservation.Confirm(space, Date, Date, Date, ["Ana"], "Maria", "11987654321", "W2X3Y4", new string('t', 43), "fake_tx", DateTimeOffset.UtcNow));
 
         var exception = (await ((Func<Task>)(() => db.SaveChangesAsync())).Should().ThrowAsync<UniqueConstraintViolationException>()).Which;
 

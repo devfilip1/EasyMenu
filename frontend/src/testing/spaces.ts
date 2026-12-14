@@ -9,6 +9,7 @@ export const CAMAROTE: Space = {
   capacity: 12,
   priceCents: 50000,
   weekdays: ['friday', 'saturday'],
+  guestListEnabled: true,
   isActive: true,
 };
 
@@ -21,5 +22,6 @@ export const MESA_VIP: Space = {
   capacity: 6,
   priceCents: 0,
   weekdays: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
+  guestListEnabled: true,
   isActive: false,
 };

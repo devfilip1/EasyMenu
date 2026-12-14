@@ -19,8 +19,13 @@ public sealed class ReservationTests
     private const string Code = "K7P4QZ";
     private static readonly string Token = new('t', 43);
 
-    private static Space Camarote(bool isActive = true, long priceCents = 50_000, IReadOnlyCollection<DayOfWeek>? weekdays = null) =>
-        Space.Create(EstablishmentId, "Camarote 1", null, 12, priceCents, isActive, weekdays ?? [DayOfWeek.Friday, DayOfWeek.Saturday], Now);
+    private static Space Camarote(
+        bool isActive = true, long priceCents = 50_000, IReadOnlyCollection<DayOfWeek>? weekdays = null, bool guestListEnabled = true) =>
+        Space.Create(EstablishmentId, "Camarote 1", null, 12, priceCents, isActive, weekdays ?? [DayOfWeek.Friday, DayOfWeek.Saturday], Now,
+            guestListEnabled);
+
+    /// <summary>The reserver plus <paramref name="count"/> guests.</summary>
+    private static IReadOnlyList<string> Guests(int count) => Enumerable.Range(1, count).Select(i => $"Convidado {i}").ToList();
 
     private static Space EveryDay() => Camarote(weekdays: Enum.GetValues<DayOfWeek>());
 
@@ -28,10 +33,11 @@ public sealed class ReservationTests
         Space? space = null,
         DateOnly? date = null,
         int partySize = 10,
+        IReadOnlyList<string>? guests = null,
         string customerName = "Maria",
         string phone = "(11) 98765-4321",
         string? paymentTransactionId = "fake_tx") =>
-        Reservation.Confirm(space ?? Camarote(), date ?? Friday, Today, MaxDate, partySize, customerName, phone, Code, Token, paymentTransactionId, Now);
+        Reservation.Confirm(space ?? Camarote(), date ?? Friday, Today, MaxDate, guests ?? Guests(Math.Max(partySize - 1, 0)), customerName, phone, Code, Token, paymentTransactionId, Now);
 
     private static void ShouldFailWith(Func<Reservation> act, string code) =>
         act.Should().Throw<DomainException>().Which.Code.Should().Be(code);
@@ -144,11 +150,60 @@ public sealed class ReservationTests
     }
 
     [Theory]
-    [InlineData(0)]
     [InlineData(13)]
+    [InlineData(14)]
     public void Party_size_outside_one_to_capacity_is_party_size_exceeds_capacity(int partySize)
     {
         ShouldFailWith(() => Confirm(partySize: partySize, phone: "x"), "party_size_exceeds_capacity");
+    }
+
+    // ------------------------------------------------------------------ guest list
+
+    [Fact]
+    public void Party_size_is_the_reserver_plus_the_trimmed_guest_names()
+    {
+        var reservation = Confirm(guests: ["  Ana ", "Bruno"]);
+
+        reservation.Guests.Should().Equal("Ana", "Bruno");
+        reservation.PartySize.Should().Be(3);
+    }
+
+    [Fact]
+    public void No_guests_is_a_party_of_one()
+    {
+        var reservation = Confirm(guests: []);
+
+        reservation.Guests.Should().BeEmpty();
+        reservation.PartySize.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Blank_guest_name_is_rejected(string guest)
+    {
+        ShouldFailWith(() => Confirm(guests: ["Ana", guest]), "validation_failed");
+    }
+
+    [Fact]
+    public void Guest_name_longer_than_sixty_characters_is_rejected()
+    {
+        ShouldFailWith(() => Confirm(guests: [new string('g', 61)]), "validation_failed");
+    }
+
+    [Fact]
+    public void Space_without_guest_list_keeps_no_party_size_and_no_guests()
+    {
+        var reservation = Confirm(space: Camarote(guestListEnabled: false), guests: []);
+
+        reservation.PartySize.Should().BeNull();
+        reservation.Guests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Guests_for_a_space_without_guest_list_are_rejected()
+    {
+        ShouldFailWith(() => Confirm(space: Camarote(guestListEnabled: false), guests: ["Ana"]), "validation_failed");
     }
 
     [Theory]

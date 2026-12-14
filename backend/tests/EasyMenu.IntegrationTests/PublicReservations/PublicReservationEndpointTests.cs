@@ -15,7 +15,7 @@ public sealed class PublicReservationEndpointTests(EasyMenuApiFactory factory) :
         var owner = await Api.RegisterOwnerAsync();
         var space = await Api.CreateSpaceAsync(owner.Token);
         var placed = await Api.PlaceReservationAsync(SlugOf(owner),
-            new PlaceReservationRequest(space.Id, Api.Next(DayOfWeek.Friday), 8, "Maria", "(11) 98765-4321"));
+            new PlaceReservationRequest(space.Id, Api.Next(DayOfWeek.Friday), ["G1", "G2", "G3", "G4", "G5", "G6", "G7"], "Maria", "(11) 98765-4321"));
         return (owner, space, placed);
     }
 

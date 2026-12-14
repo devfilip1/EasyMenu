@@ -63,6 +63,19 @@ describe('ReservationPage (002 T036)', () => {
       expect(text).toContain('•••• 4321');
     });
 
+    it('lists the guest names', async () => {
+      await render();
+
+      const list = el.querySelector('[aria-label="Lista de convidados"]');
+      expect(Array.from(list?.querySelectorAll('li') ?? []).map((li) => textOf(li))).toEqual(['Ana', 'Bruno', 'Caio']);
+    });
+
+    it('without party size (space without guest list) shows neither people nor guests', async () => {
+      await render(publicReservation({ partySize: null, guests: [] }));
+
+      expect(textOf(el)).not.toMatch(/pessoa|convidados/i);
+    });
+
     it('a free reservation shows "Sem custo"', async () => {
       await render(publicReservation({ priceCents: 0 }));
 

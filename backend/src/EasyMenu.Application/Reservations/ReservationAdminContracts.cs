@@ -32,7 +32,10 @@ public sealed class AdminReservationResponse
     /// <summary>Space name snapshot taken at confirmation.</summary>
     public required string SpaceName { get; init; }
 
-    public required int PartySize { get; init; }
+    /// <summary>Null when the space does not ask for people.</summary>
+    public required int? PartySize { get; init; }
+
+    public required IReadOnlyList<string> Guests { get; init; }
 
     public required string CustomerName { get; init; }
 

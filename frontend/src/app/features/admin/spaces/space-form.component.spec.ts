@@ -62,6 +62,7 @@ describe('SpaceFormComponent (002 T020)', () => {
   const capacity = () => byLabel(el, /capacidade/i);
   const price = () => byLabel(el, /^valor/i);
   const active = () => byLabel(el, /^ativo/i);
+  const guestList = () => byLabel(el, /pedir lista de convidados/i);
   const photo = () => byLabel(el, /^foto/i);
   const save = () => button(el, /salvar/i);
   const weekdaysGroup = (): HTMLFieldSetElement => {
@@ -112,6 +113,13 @@ describe('SpaceFormComponent (002 T020)', () => {
 
       expect(active().type).toBe('checkbox');
       expect(active().checked).toBe(true);
+    });
+
+    it('"Pedir lista de convidados" is a checkbox, on by default', async () => {
+      await render();
+
+      expect(guestList().type).toBe('checkbox');
+      expect(guestList().checked).toBe(true);
     });
 
     it('an empty submit links each missing field to its error and focuses the first one', async () => {
@@ -177,6 +185,7 @@ describe('SpaceFormComponent (002 T020)', () => {
         priceCents: 50000,
         weekdays: ['friday', 'saturday'],
         isActive: true,
+        guestListEnabled: true,
       });
       req.flush(CAMAROTE, { status: 201, statusText: 'Created' });
       await settle(fixture);
@@ -209,6 +218,20 @@ describe('SpaceFormComponent (002 T020)', () => {
       req.flush({ ...CAMAROTE, isActive: false }, { status: 201, statusText: 'Created' });
       await settle(fixture);
     });
+
+    it('sends guestListEnabled false when unchecked', async () => {
+      await render();
+      await fill();
+      guestList().click();
+      await settle(fixture);
+
+      await submit();
+
+      const req = expectRequest(httpMock, 'POST', CREATE_URL);
+      expect(req.request.body.guestListEnabled).toBe(false);
+      req.flush({ ...CAMAROTE, guestListEnabled: false }, { status: 201, statusText: 'Created' });
+      await settle(fixture);
+    });
   });
 
   describe('edit', () => {
@@ -222,6 +245,7 @@ describe('SpaceFormComponent (002 T020)', () => {
       expect(day('Sábado').checked).toBe(true);
       expect(day('Domingo').checked).toBe(false);
       expect(active().checked).toBe(true);
+      expect(guestList().checked).toBe(true);
 
       typeInto(name(), 'Camarote Premium');
       await settle(fixture);
@@ -236,6 +260,7 @@ describe('SpaceFormComponent (002 T020)', () => {
         priceCents: 50000,
         weekdays: ['friday', 'saturday'],
         isActive: true,
+        guestListEnabled: true,
       });
       const updated = { ...CAMAROTE, name: 'Camarote Premium' };
       req.flush(updated);

@@ -33,6 +33,7 @@ const CAMAROTE_PUBLIC: PublicSpace = {
   capacity: 12,
   priceCents: 50000,
   weekdays: ['friday', 'saturday'],
+  guestListEnabled: true,
 };
 
 function publicSpaceList(spaces: PublicSpace[]): PublicSpaceList {

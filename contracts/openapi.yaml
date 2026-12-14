@@ -1026,13 +1026,13 @@ paths:
       description: |
         Só os campos do schema são considerados; valores enviados pelo cliente são ignorados.
         Ordem das verificações (a primeira que falhar define a resposta):
-        1. schema: 400 `validation_failed` (campo ausente; `partySize < 1`; nome vazio ou acima de 60 caracteres depois do trim);
+        1. schema: 400 `validation_failed` (campo ausente; nome ou convidado vazio ou acima de 60 caracteres depois do trim; convidados enviados para espaço com `guestListEnabled: false`);
         2. telefone: 400 `invalid_phone` (10 ou 11 dígitos depois de descartar espaços, parênteses, hífens e pontos; qualquer outro caractere é inválido);
         3. slug: 404 `establishment_not_found`;
         4. espaço inexistente, removido, inativo ou de outro estabelecimento: 409 `space_unavailable`;
         5. data fora de [hoje, hoje + 60]: 400 `invalid_reservation_date`;
         6. dia da semana não habilitado: 409 `date_not_available`;
-        7. `partySize` acima da capacidade: 400 `party_size_exceeds_capacity`;
+        7. quem reserva + `guests` acima da capacidade (só em espaço com `guestListEnabled`): 400 `party_size_exceeds_capacity`;
         8. já existe reserva confirmada do espaço na data, inclusive a segunda de duas confirmações concorrentes: 409 `space_already_reserved`;
         9. pagamento recusado (nunca com o gateway simulado; valor zero não chama o gateway): 402 `payment_declined`.
       security: []
@@ -1578,7 +1578,7 @@ components:
       description: "confirmed = paga e válida; cancelled = cancelada pelo Dono (estorno simulado quando o valor > 0)."
     Space:
       type: object
-      required: [id, name, capacity, priceCents, isActive, weekdays]
+      required: [id, name, capacity, priceCents, isActive, guestListEnabled, weekdays]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -1587,6 +1587,7 @@ components:
         capacity: { type: integer, format: int32 }
         priceCents: { type: integer, format: int64, description: "0 = sem custo." }
         isActive: { type: boolean }
+        guestListEnabled: { type: boolean, description: "A reserva pede a lista de convidados (pessoas = quem reserva + convidados)." }
         weekdays:
           type: array
           items: { $ref: "#/components/schemas/Weekday" }
@@ -1599,6 +1600,7 @@ components:
         capacity: { type: integer, format: int32, minimum: 1, maximum: 500 }
         priceCents: { type: integer, format: int64, minimum: 0, maximum: 10000000 }
         isActive: { type: boolean }
+        guestListEnabled: { type: boolean, default: true, description: "Desligado, a reserva não pede pessoas nem convidados." }
         weekdays:
           type: array
           minItems: 1
@@ -1606,7 +1608,7 @@ components:
           items: { $ref: "#/components/schemas/Weekday" }
     PublicSpace:
       type: object
-      required: [id, name, capacity, priceCents, weekdays]
+      required: [id, name, capacity, priceCents, guestListEnabled, weekdays]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -1614,6 +1616,7 @@ components:
         photoUrl: { type: [string, "null"] }
         capacity: { type: integer, format: int32 }
         priceCents: { type: integer, format: int64 }
+        guestListEnabled: { type: boolean }
         weekdays:
           type: array
           items: { $ref: "#/components/schemas/Weekday" }
@@ -1640,11 +1643,15 @@ components:
           items: { type: string, format: date }
     PlaceReservationRequest:
       type: object
-      required: [spaceId, date, partySize, customerName, customerPhone]
+      required: [spaceId, date, customerName, customerPhone]
       properties:
         spaceId: { type: string, format: uuid }
         date: { type: string, format: date }
-        partySize: { type: integer, format: int32, minimum: 1, maximum: 500 }
+        guests:
+          type: array
+          maxItems: 499
+          description: "Nomes dos convidados, sem quem reserva. Pessoas = 1 + convidados. Vazio (ou ausente) em espaço sem lista."
+          items: { type: string, minLength: 1, maxLength: 60 }
         customerName: { type: string, minLength: 1, maxLength: 60 }
         customerPhone:
           type: string
@@ -1652,13 +1659,14 @@ components:
           description: "Telefone brasileiro com DDD, ex.: (11) 98765-4321. Usado só para o estabelecimento contatar o cliente."
     PublicReservation:
       type: object
-      required: [publicToken, code, status, date, partySize, customerName, customerPhoneLast4, spaceName, priceCents, createdAt, establishment]
+      required: [publicToken, code, status, date, partySize, guests, customerName, customerPhoneLast4, spaceName, priceCents, createdAt, establishment]
       properties:
         publicToken: { type: string }
         code: { type: string, minLength: 6, maxLength: 6 }
         status: { $ref: "#/components/schemas/ReservationStatus" }
         date: { type: string, format: date }
-        partySize: { type: integer, format: int32 }
+        partySize: { type: [integer, "null"], format: int32, description: "Quem reserva + convidados; null em espaço sem lista." }
+        guests: { type: array, items: { type: string } }
         customerName: { type: string }
         customerPhoneLast4: { type: string, minLength: 4, maxLength: 4, description: "Só os 4 últimos dígitos (FR-010b)." }
         spaceName: { type: string, description: Snapshot do nome na confirmação. }
@@ -1670,7 +1678,7 @@ components:
         establishment: { $ref: "#/components/schemas/PublicEstablishment" }
     AdminReservation:
       type: object
-      required: [id, code, status, date, spaceId, spaceName, partySize, customerName, customerPhone, priceCents, createdAt]
+      required: [id, code, status, date, spaceId, spaceName, partySize, guests, customerName, customerPhone, priceCents, createdAt]
       properties:
         id: { type: string, format: uuid }
         code: { type: string }
@@ -1678,7 +1686,8 @@ components:
         date: { type: string, format: date }
         spaceId: { type: string, format: uuid }
         spaceName: { type: string, description: Snapshot do nome na confirmação. }
-        partySize: { type: integer, format: int32 }
+        partySize: { type: [integer, "null"], format: int32, description: "Quem reserva + convidados; null em espaço sem lista." }
+        guests: { type: array, items: { type: string } }
         customerName: { type: string }
         customerPhone: { type: string, description: "Só dígitos (10 ou 11). Visível apenas ao Dono." }
         priceCents: { type: integer, format: int64 }

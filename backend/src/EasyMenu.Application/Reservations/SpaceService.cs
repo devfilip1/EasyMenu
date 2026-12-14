@@ -26,7 +26,7 @@ public sealed class SpaceService(
     {
         Validate(request);
         var space = Space.Create(tenant.RequireEstablishmentId(), request.Name, request.Description, request.Capacity,
-            request.PriceCents, request.IsActive, request.Weekdays, timeProvider.GetUtcNowForStorage());
+            request.PriceCents, request.IsActive, request.Weekdays, timeProvider.GetUtcNowForStorage(), request.GuestListEnabled);
 
         db.Spaces.Add(space);
         await db.SaveChangesAsync(cancellationToken);
@@ -38,7 +38,8 @@ public sealed class SpaceService(
     {
         var space = await FindAsync(id, cancellationToken);
         Validate(request);
-        space.Update(request.Name, request.Description, request.Capacity, request.PriceCents, request.IsActive, request.Weekdays);
+        space.Update(request.Name, request.Description, request.Capacity, request.PriceCents, request.IsActive, request.Weekdays,
+            request.GuestListEnabled);
         await db.SaveChangesAsync(cancellationToken);
         return ToResponse(space);
     }
@@ -101,6 +102,7 @@ public sealed class SpaceService(
         Capacity = space.Capacity,
         PriceCents = space.PriceCents,
         IsActive = space.IsActive,
+        GuestListEnabled = space.GuestListEnabled,
         Weekdays = space.Weekdays.Order().ToList(),
     };
 

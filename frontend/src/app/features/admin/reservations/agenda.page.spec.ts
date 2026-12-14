@@ -135,6 +135,22 @@ describe('AgendaPage (002 T043)', () => {
       expect(textOf(rowWith(el, ROW, 'FRI333'))).toContain('Sem custo');
     });
 
+    it('lists the guest names of each reservation (to check them at the door)', async () => {
+      await render();
+
+      const guests = rowWith(el, ROW, 'FRI111').querySelector('details');
+      expect(textOf(guests?.querySelector('summary') ?? null)).toMatch(/convidados \(3\)/i);
+      expect(Array.from(guests?.querySelectorAll('li') ?? []).map((li) => textOf(li))).toEqual(['Ana', 'Bruno', 'Caio']);
+    });
+
+    it('a reservation without party size (space without guest list) shows no people count nor guests', async () => {
+      await render([adminReservation({ id: 'r-x', code: 'NOP555', partySize: null, guests: [] })]);
+
+      const row = rowWith(el, ROW, 'NOP555');
+      expect(textOf(row)).not.toMatch(/pessoa/);
+      expect(row.querySelector('details')).toBeNull();
+    });
+
     it('shows the status with the reason when cancelled', async () => {
       await render();
 

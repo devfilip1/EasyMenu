@@ -422,6 +422,15 @@ do aparelho.
 
 ---
 
+### Ajuste do cliente: calendário e lista de convidados (2026-12-13)
+
+Feito direto pelo Claude Code, com TDD, a pedido do dono (sem o par testador/dev; revisão da Coruja opcional).
+
+- [x] T050 [TEST-BACK] Domínio e endpoints: `Space.GuestListEnabled` (padrão ligado), `Reservation.Guests`, pessoas = 1 + convidados, `partySize` null em espaço sem lista, convidados para espaço sem lista = 400 `validation_failed`
+- [x] T051 [IMPL-BACK] Contrato (`guestListEnabled`, `guests`, `partySize` anulável, sem `partySize` no pedido), domínio, serviços e migração `AddReservationGuestList` (espaços existentes com lista ligada; reservas existentes com lista vazia)
+- [x] T052 [TEST-FRONT] Reserva: calendário de mês (só dias disponíveis, navegação entre meses), convidados com Enter/"Adicionar", remover, limite da capacidade, espaço sem lista; cadastro do espaço com "Pedir lista de convidados"; lista na agenda e na página da reserva; E2E us2/us3/us4
+- [x] T053 [IMPL-FRONT] `DateCalendarComponent` (form control) e lista de convidados na reserva; checkbox no cadastro do espaço; lista na agenda (`<details>`) e na página da reserva
+
 ## Dependencies & Execution Order
 
 ### Fases

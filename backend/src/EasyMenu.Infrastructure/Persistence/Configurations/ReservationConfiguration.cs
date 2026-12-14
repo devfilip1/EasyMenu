@@ -24,6 +24,8 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         builder.Property(r => r.SpaceNameSnapshot).HasMaxLength(Space.NameMaxLength).IsRequired();
         builder.Property(r => r.Status).HasMaxLength(20).IsRequired();
         builder.Property(r => r.PaymentTransactionId).HasMaxLength(100);
+        // text[]; the migration gives existing rows an empty list.
+        builder.Property(r => r.Guests).HasColumnType("text[]").IsRequired();
         builder.Property(r => r.CancellationReason).HasMaxLength(Reservation.CancellationReasonMaxLength);
         builder.Property<uint>(VersionProperty).IsRowVersion();
 

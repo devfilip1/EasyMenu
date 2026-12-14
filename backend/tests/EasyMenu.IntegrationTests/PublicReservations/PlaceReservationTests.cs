@@ -30,9 +30,11 @@ public sealed partial class PlaceReservationTests(EasyMenuApiFactory factory) : 
 
     private static string SlugOf(RegisteredOwner owner) => owner.Response.User.Establishment.Slug;
 
+    /// <summary><paramref name="partySize"/> is the reserver plus generated guests, unless <paramref name="guests"/> is given.</summary>
     private PlaceReservationRequest Request(SpaceDto space, DateOnly? date = null, int partySize = 4,
-        string customerName = "Maria", string customerPhone = "(11) 98765-4321") =>
-        new(space.Id, date ?? Api.Next(DayOfWeek.Friday), partySize, customerName, customerPhone);
+        string customerName = "Maria", string customerPhone = "(11) 98765-4321", IReadOnlyList<string>? guests = null) =>
+        new(space.Id, date ?? Api.Next(DayOfWeek.Friday),
+            guests ?? Enumerable.Range(1, partySize - 1).Select(i => $"Convidado {i}").ToList(), customerName, customerPhone);
 
     private async Task<(RegisteredOwner Owner, SpaceDto Space)> ArrangeAsync(SpaceRequest? space = null)
     {
@@ -95,7 +97,8 @@ public sealed partial class PlaceReservationTests(EasyMenuApiFactory factory) : 
         {
             spaceId = space.Id,
             date = Api.Next(DayOfWeek.Friday),
-            partySize = 4,
+            guests = new[] { "Ana" },
+            partySize = 1,
             customerName = "Esperta",
             customerPhone = "11987654321",
             priceCents = 1,
@@ -106,6 +109,55 @@ public sealed partial class PlaceReservationTests(EasyMenuApiFactory factory) : 
         var reservation = await ApiDriver.ReadSuccessAsync<PublicReservationDto>(await Api.PostReservationAsync(SlugOf(owner), body), "reservation");
 
         reservation.PriceCents.Should().Be(50_000);
+        reservation.PartySize.Should().Be(2, "the party comes from the guest list, never from a partySize sent by the client");
+    }
+
+    // ------------------------------------------------------------------ guest list
+
+    [Fact]
+    public async Task Guest_names_are_trimmed_returned_to_the_guest_and_shown_to_the_owner()
+    {
+        var (owner, space) = await ArrangeAsync();
+
+        var reservation = await Api.PlaceReservationAsync(SlugOf(owner), Request(space, guests: ["  Ana  ", "Bruno"]));
+
+        reservation.PartySize.Should().Be(3);
+        reservation.Guests.Should().Equal("Ana", "Bruno");
+        (await ApiDriver.ReadSuccessAsync<PublicReservationDto>(await Api.GetPublicReservationResponseAsync(reservation.PublicToken), "get"))
+            .Guests.Should().Equal("Ana", "Bruno");
+        var agenda = await Api.ListReservationsAsync(owner.Token);
+        agenda.Items.Should().ContainSingle().Which.Guests.Should().Equal("Ana", "Bruno");
+    }
+
+    [Fact]
+    public async Task Missing_guests_is_a_party_of_one()
+    {
+        var (owner, space) = await ArrangeAsync();
+        var body = new { spaceId = space.Id, date = Api.Next(DayOfWeek.Friday), customerName = "Maria", customerPhone = "11987654321" };
+
+        var reservation = await ApiDriver.ReadSuccessAsync<PublicReservationDto>(await Api.PostReservationAsync(SlugOf(owner), body), "reservation");
+
+        reservation.PartySize.Should().Be(1);
+        reservation.Guests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Space_without_guest_list_keeps_no_party_size()
+    {
+        var (owner, space) = await ArrangeAsync(ApiDriver.DefaultSpace() with { GuestListEnabled = false });
+
+        var reservation = await Api.PlaceReservationAsync(SlugOf(owner), Request(space, guests: []));
+
+        reservation.PartySize.Should().BeNull();
+        reservation.Guests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Guests_for_a_space_without_guest_list_return_400_validation_failed()
+    {
+        var (owner, space) = await ArrangeAsync(ApiDriver.DefaultSpace() with { GuestListEnabled = false });
+
+        await AssertProblemAsync(await Api.PostReservationAsync(SlugOf(owner), Request(space, guests: ["Ana"])), 400, "validation_failed");
     }
 
     [Fact]
@@ -177,7 +229,9 @@ public sealed partial class PlaceReservationTests(EasyMenuApiFactory factory) : 
         { "customerName", "" },
         { "customerName", "   " },
         { "customerName", new string('m', 61) },
-        { "partySize", "0" },
+        { "guest", "" },
+        { "guest", "   " },
+        { "guest", new string('g', 61) },
         { "missing", "" },
     };
 
@@ -190,7 +244,7 @@ public sealed partial class PlaceReservationTests(EasyMenuApiFactory factory) : 
         object body = field switch
         {
             "customerName" => request with { CustomerName = value },
-            "partySize" => request with { PartySize = int.Parse(value) },
+            "guest" => request with { Guests = ["Ana", value] },
             _ => new { spaceId = space.Id, date = request.Date },
         };
 

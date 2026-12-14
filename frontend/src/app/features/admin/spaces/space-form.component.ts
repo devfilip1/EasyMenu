@@ -146,6 +146,16 @@ const API_FIELDS: Record<string, Field> = {
       </div>
 
       <div class="field">
+        <label class="check">
+          <input type="checkbox" formControlName="guestListEnabled" />Pedir lista de convidados
+        </label>
+        <span class="hint">
+          O cliente informa o nome de cada convidado; a quantidade de pessoas é você + a lista.
+          Desligado, a reserva não pede pessoas.
+        </span>
+      </div>
+
+      <div class="field">
         <label for="space-photo">Foto</label>
         <input
           id="space-photo"
@@ -219,6 +229,7 @@ export class SpaceFormComponent {
     capacity: ['', [Validators.required]],
     price: ['', [Validators.required]],
     isActive: [true],
+    guestListEnabled: [true],
   });
 
   /** The space as last saved (switches the form to edit mode after a create). */
@@ -343,7 +354,7 @@ export class SpaceFormComponent {
     const priceCents = this.priceCents();
     if (this.form.invalid || capacity === null || priceCents === null) return null;
     if (this.weekdays().size === 0) return null;
-    const { name, description, isActive } = this.form.getRawValue();
+    const { name, description, isActive, guestListEnabled } = this.form.getRawValue();
     return {
       name: name.trim(),
       description: description.trim() || null,
@@ -351,6 +362,7 @@ export class SpaceFormComponent {
       priceCents,
       weekdays: WEEK.filter((day) => this.weekdays().has(day)),
       isActive,
+      guestListEnabled,
     };
   }
 
@@ -418,6 +430,7 @@ export class SpaceFormComponent {
       capacity: space ? String(space.capacity) : '',
       price: space ? formatCentsInput(space.priceCents) : '',
       isActive: space?.isActive ?? true,
+      guestListEnabled: space?.guestListEnabled ?? true,
     });
   }
 }

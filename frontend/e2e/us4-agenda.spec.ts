@@ -31,7 +31,7 @@ test('the owner browses, filters and cancels reservations, and the date opens ag
   const first = await placeReservation(request, seeded.slug, {
     spaceId: camarote.id,
     date: camaroteDates[0],
-    partySize: 4,
+    guests: ['Ana', 'Bia', 'Caio'],
     customerName: 'Maria',
   });
   const second = await placeReservation(request, seeded.slug, {

@@ -114,6 +114,24 @@ public sealed class SpacesEndpointsTests(EasyMenuApiFactory factory) : Integrati
     }
 
     [Fact]
+    public async Task Guest_list_is_on_by_default_and_can_be_turned_off_and_shown_publicly()
+    {
+        var owner = await Api.RegisterOwnerAsync();
+        var client = Api.CreateClient(owner.Token);
+        var body = new { name = "Mesa", capacity = 4, priceCents = 0, isActive = true, weekdays = new[] { "friday" } };
+
+        var created = await ApiDriver.ReadSuccessAsync<SpaceDto>(await client.PostAsJsonAsync(Route, body, ApiDriver.Json), "create");
+        created.GuestListEnabled.Should().BeTrue("omitted means on");
+
+        var updated = await ApiDriver.ReadSuccessAsync<SpaceDto>(await client.PutAsJsonAsync($"{Route}/{created.Id}",
+            new SpaceRequest("Mesa", null, 4, 0, true, ["friday"], GuestListEnabled: false), ApiDriver.Json), "update");
+
+        updated.GuestListEnabled.Should().BeFalse();
+        (await Api.GetPublicSpacesAsync(owner.Response.User.Establishment.Slug)).Spaces.Should().ContainSingle()
+            .Which.GuestListEnabled.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Editing_a_space_does_not_change_its_reservations()
     {
         var owner = await Api.RegisterOwnerAsync();

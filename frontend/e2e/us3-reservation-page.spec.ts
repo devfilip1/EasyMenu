@@ -1,4 +1,5 @@
 import { cancelReservationByCode, createSpace, placeReservation, spaceAvailability } from './support/api';
+import { addGuests, reservationCalendar } from './support/calendar';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -30,10 +31,9 @@ test('the reservation page shows the status, survives a cancellation and is link
     .filter({ hasText: 'Camarote 1' })
     .getByRole('button', { name: /escolher/i })
     .click();
-  const dateSelect = page.getByLabel(/^data/i);
-  await expect(dateSelect.locator('option').filter({ hasText: /\d/ }).first()).toBeAttached();
-  await dateSelect.selectOption({ index: 1 });
-  await page.getByLabel(/pessoas/i).fill('4');
+  const calendar = await reservationCalendar(page);
+  await calendar.locator('button[data-day]:not([disabled])').first().click();
+  await addGuests(page, ['Ana', 'Bruno', 'Caio']);
   await page.getByLabel(/^(seu )?nome/i).fill('Maria');
   await page.getByLabel(/telefone/i).fill('(11) 98765-4321');
   await page.getByRole('button', { name: /confirmar reserva/i }).click();

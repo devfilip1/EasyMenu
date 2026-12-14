@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import {
   createSpace,
   placeReservation,
@@ -6,6 +6,7 @@ import {
   spaceAvailability,
   updateSpace,
 } from './support/api';
+import { addGuests, calendarDay, pickDate } from './support/calendar';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -14,26 +15,25 @@ import { expect, test } from './support/fixtures';
  *
  * UI contract shared with reserve.page.spec.ts:
  * - /m/{slug} shows the "Reservar espaço" link when there is an active space;
- * - /m/{slug}/reservar: cards `[data-testid="space-option"]` with "Escolher…", the "Data" select
- *   ("sex., 11/12"), "Pessoas", "Nome", "Telefone" and "Confirmar reserva";
+ * - /m/{slug}/reservar: cards `[data-testid="space-option"]` with "Escolher…", the "Data" month calendar
+ *   (days named "sexta-feira, 11 de dezembro"), "Convidados" (Enter adds a name to the list), "Nome",
+ *   "Telefone" and "Confirmar reserva";
  * - /reserva/{publicToken} shows the code in `[data-testid="reservation-code"]`.
  */
 const RESERVATION_CODE = /^[2-9A-HJKMNP-Z]{6}$/;
 const ALREADY_RESERVED = 'Este espaço já está reservado nesta data. Escolha outra data ou outro espaço.';
 
-async function chooseSpace(page: Page, name: string): Promise<Locator> {
+async function chooseSpace(page: Page, name: string): Promise<void> {
   await page
     .getByTestId('space-option')
     .filter({ hasText: name })
     .getByRole('button', { name: /escolher/i })
     .click();
-  const date = page.getByLabel(/^data/i);
-  await expect(date.locator('option').filter({ hasText: /\d/ }).first()).toBeAttached();
-  return date;
 }
 
 async function fillGuest(page: Page): Promise<void> {
-  await page.getByLabel(/pessoas/i).fill('4');
+  await addGuests(page, ['Ana', 'Bruno', 'Caio']);
+  await expect(page.getByTestId('guest-name')).toHaveCount(3);
   await page.getByLabel(/^(seu )?nome/i).fill('Maria');
   await page.getByLabel(/telefone/i).fill('(11) 98765-4321');
 }
@@ -53,27 +53,32 @@ test('a guest reserves a space and the date is no longer offered', async ({
   await createSpace(request, seeded.owner, { name: 'Mesa VIP', capacity: 6 });
   const open = (await spaceAvailability(request, seeded.slug, camarote.id)).availableDates;
   const friday = open.find((d) => shortReservationDate(d).startsWith('sex.'))!;
-  const fridayLabel = shortReservationDate(friday);
 
   // From the public menu to the reservation page, anonymously.
   await page.goto(`/m/${seeded.slug}`);
   await page.getByRole('link', { name: /reservar espa[çc]o/i }).click();
   await expect(page).toHaveURL(new RegExp(`/m/${seeded.slug}/reservar$`));
 
-  // Camarote 1 on a Friday, 4 people.
-  const date = await chooseSpace(page, 'Camarote 1');
-  await date.selectOption({ label: fridayLabel });
+  // Camarote 1 on a Friday, Maria and 3 guests.
+  await chooseSpace(page, 'Camarote 1');
+  await pickDate(page, friday);
   await fillGuest(page);
   await page.getByRole('button', { name: /confirmar reserva/i }).click();
 
   await expect(page).toHaveURL(/\/reserva\/[A-Za-z0-9_-]{43}$/);
   await expect(page.getByTestId('reservation-code')).toHaveText(RESERVATION_CODE);
+  await expect(page.getByText('4 pessoas')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Lista de convidados' }).getByRole('listitem')).toHaveText([
+    'Ana',
+    'Bruno',
+    'Caio',
+  ]);
 
-  // In another tab the reserved date is gone.
+  // In another tab the reserved date can no longer be picked.
   const other = await context.newPage();
   await other.goto(`/m/${seeded.slug}/reservar`);
-  const otherDate = await chooseSpace(other, 'Camarote 1');
-  await expect(otherDate.locator('option', { hasText: fridayLabel })).toHaveCount(0);
+  await chooseSpace(other, 'Camarote 1');
+  await expect(await calendarDay(other, friday)).toBeDisabled();
 });
 
 test('a date taken while the form is open is refused with the explanation', async ({
@@ -90,8 +95,8 @@ test('a date taken while the form is open is refused with the explanation', asyn
   const target = (await spaceAvailability(request, seeded.slug, camarote.id)).availableDates[0];
 
   await page.goto(`/m/${seeded.slug}/reservar`);
-  const date = await chooseSpace(page, 'Camarote 1');
-  await date.selectOption({ label: shortReservationDate(target) });
+  await chooseSpace(page, 'Camarote 1');
+  await pickDate(page, target);
   await fillGuest(page);
 
   // Someone else books the same date first.
